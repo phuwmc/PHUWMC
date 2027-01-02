@@ -990,7 +990,9 @@ async function sabotage(s, bots) {
     s.pictureVent = [!!picture, plain(await rcon("data get entity " + sab + " Pos")), plain(await rcon(W + "data get entity @e[tag=ci_vent,limit=1] ItemRotation"))];
     await panel(13);
     await at(crew[2], [1874, 65, -6]); useOn(bots[names.indexOf(crew[2])], 1874, 65, -6);
+    await at(crew[2], [1878, 65, -6]); useOn(bots[names.indexOf(crew[2])], 1878, 65, -6);   // (the other panel too, by the same player)
     s.oneHand = await waitNew(sab, /reactor is stable again/, 1200);
+    await at(crew[2], [1874, 65, -6]);
     await at(crew[3], [1878, 65, -6]); useOn(bots[names.indexOf(crew[2])], 1874, 65, -6); await sleep(200); useOn(bots[names.indexOf(crew[3])], 1878, 65, -6);
     s.safe = await waitNew(sab, /reactor is stable again/, 5000);
     s.afterSabotage = plain(await rcon("minigames arenas"));

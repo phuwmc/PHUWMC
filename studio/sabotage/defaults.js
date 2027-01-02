@@ -41,7 +41,7 @@ window.SABOTAGE_DEFAULTS = {
   },
   "reactor-meltdown": {
    "seconds-to-fix": 45,
-   "hold-seconds": 3
+   "hold-seconds": 1
   },
   "door-lockdown": {
    "lasts-seconds": 12,

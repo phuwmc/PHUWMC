@@ -61,15 +61,22 @@ class SabotageDeckTest {
 
     @Test
     void theReactorNeedsADifferentHandOnEveryPanelAtTheSameTime() {
-        Map<Integer, long[]> held = new HashMap<>();
-        held.put(1, new long[]{7, 50});
-        assertFalse(SabotageDeck.reactorHeld(2, held, 51, 3), "one panel of two");
-        assertTrue(SabotageDeck.reactorHeld(1, held, 51, 3), "a map with one panel needs one player");
-        held.put(2, new long[]{7, 51});
-        assertFalse(SabotageDeck.reactorHeld(2, held, 51, 3), "the same player on both does not count");
-        held.put(2, new long[]{9, 51});
-        assertTrue(SabotageDeck.reactorHeld(2, held, 52, 3));
-        assertFalse(SabotageDeck.reactorHeld(2, held, 54, 3), "the first hand has let go by now");
-        assertFalse(SabotageDeck.reactorHeld(0, held, 51, 3), "no panels: it can't be held");
+        Map<Long, long[]> held = new HashMap<>();
+        held.put(7L, new long[]{1, 5000});
+        assertFalse(SabotageDeck.reactorHeld(2, 2, held, 5100, 1000), "one player of two");
+        held.put(7L, new long[]{2, 5200});
+        assertFalse(SabotageDeck.reactorHeld(2, 2, held, 5200, 1000), "one player running between both panels never does it");
+        held.put(9L, new long[]{2, 5300});
+        assertFalse(SabotageDeck.reactorHeld(2, 2, held, 5300, 1000), "both on the same of two panels");
+        held.put(9L, new long[]{1, 5400});
+        assertTrue(SabotageDeck.reactorHeld(2, 2, held, 5400, 1000), "two players, two panels, together");
+        assertFalse(SabotageDeck.reactorHeld(2, 2, held, 6300, 1000), "the first hand has let go by now");
+        held.clear();
+        held.put(7L, new long[]{1, 5000});
+        assertFalse(SabotageDeck.reactorHeld(1, 2, held, 5000, 1000), "a map with one panel takes two players as well");
+        assertTrue(SabotageDeck.reactorHeld(2, 1, held, 5000, 1000), "on your own in a test, one hand is enough");
+        held.put(9L, new long[]{1, 5500});
+        assertTrue(SabotageDeck.reactorHeld(1, 2, held, 5500, 1000));
+        assertFalse(SabotageDeck.reactorHeld(0, 2, held, 5500, 1000), "no panels: it can't be held");
     }
 }

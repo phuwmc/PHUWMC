@@ -93,23 +93,25 @@ public final class SabotageDeck {
     }
 
     /**
-     * Whether the reactor is held: every panel has a hand on it, each a different player's, all within
-     * {@code hold} seconds. One panel on the map needs one player; two need two.
+     * Whether the reactor is held: that many different players have pressed within {@code holdMs} of each other, each
+     * on a panel of their own when the map has enough of them. One player can never do it for two.
      *
-     * @param held panel number -> {who (any id), when}
+     * @param panels how many panels the map has
+     * @param people how many players it takes
+     * @param held   who (any id) -> {the panel they pressed last, when in ms}
      */
-    public static boolean reactorHeld(int panels, Map<Integer, long[]> held, int now, int hold) {
+    public static boolean reactorHeld(int panels, int people, Map<Long, long[]> held, long now, long holdMs) {
         if (panels <= 0) {
             return false;
         }
-        java.util.Set<Long> hands = new java.util.HashSet<>();
-        int fresh = 0;
+        java.util.Set<Long> touched = new java.util.HashSet<>();
+        int hands = 0;
         for (long[] h : held.values()) {
-            if (now - h[1] <= hold) {
-                fresh++;
-                hands.add(h[0]);
+            if (now - h[1] <= holdMs) {
+                hands++;
+                touched.add(h[0]);
             }
         }
-        return fresh >= panels && hands.size() >= panels;
+        return hands >= people && touched.size() >= Math.min(panels, people);
     }
 }

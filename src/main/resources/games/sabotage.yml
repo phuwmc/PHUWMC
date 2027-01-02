@@ -124,8 +124,9 @@ sabotages:
   reactor-meltdown:
     # The countdown. When it runs out the Saboteurs win.
     seconds-to-fix: 45
-    # How close together the two panels must be pressed to count as held at the same time.
-    hold-seconds: 3
+    # Two players must press the two panels at the same time: within this many seconds of each other. One player
+    # can never do it alone. (Holding the right mouse button down counts as pressing all the time.)
+    hold-seconds: 1
   door-lockdown:
     lasts-seconds: 12
     # The doors within this many blocks of the Saboteur shut (the nearest one, if none is that close).

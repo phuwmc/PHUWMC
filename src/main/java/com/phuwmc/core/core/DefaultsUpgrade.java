@@ -126,7 +126,9 @@ public final class DefaultsUpgrade {
             // Taking back a friend request says so in plain words.
             new Upgrade("friend-request", List.of("messages.yml")),
             // Sabotage: the Saboteurs get their sword after a minute (asked for by the owner, 2 Jan 2027).
-            new Upgrade("shiv-later", List.of("sabotage.yml")));
+            new Upgrade("shiv-later", List.of("sabotage.yml")),
+            // Sabotage: the two reactor panels must be pressed at the same time (asked for by the owner, 2 Jan 2027).
+            new Upgrade("meltdown-together", List.of("sabotage.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

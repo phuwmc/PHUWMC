@@ -51,8 +51,8 @@ final class Systems {
     private final Map<Block, Block> vents = new HashMap<>();
     /** The way the admin looked at a vent when they marked it. */
     private final Map<Block, Float> ventYaw = new HashMap<>();
-    /** Reactor panel -> {a number for who holds it, when}. */
-    private final Map<Integer, long[]> held = new HashMap<>();
+    /** Who has a hand on the reactor -> {which panel, when in ms}. */
+    private final Map<Long, long[]> held = new HashMap<>();
     private final List<Block> shut = new ArrayList<>();
     private final Map<UUID, Long> ventReady = new HashMap<>();
     private final BossBar alarm = BossBar.bossBar(Text.parse("<#FF5555><bold>REACTOR MELTDOWN"), 1f, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
@@ -192,7 +192,7 @@ final class Systems {
                 held.clear();
                 for (Player p : match.online()) {
                     p.showBossBar(alarm);
-                    Moments.play(p, "sabotage.meltdown", Moments.tag("do", fixReactor.size() > 1 ? "Two of you: hold both reactor panels" : "Hold the reactor panel"));
+                    Moments.play(p, "sabotage.meltdown", Moments.tag("do", fixReactor.size() > 1 ? "Two of you: press both panels at the same time" : "Two of you: press the panel at the same time"));
                 }
                 bar(now);
             }
@@ -353,8 +353,9 @@ final class Systems {
         Integer panel = fixReactor.get(block);
         if (panel != null) {
             if (alive && deck.active() == SabotageDeck.Kind.MELTDOWN) {
-                held.put(panel, new long[]{p.getUniqueId().getLeastSignificantBits(), now});
-                if (SabotageDeck.reactorHeld(match.practice() ? 1 : fixReactor.size(), held, now, cfg.holdSeconds())) {
+                long ms = System.currentTimeMillis();
+                held.put(p.getUniqueId().getLeastSignificantBits(), new long[]{panel, ms});
+                if (SabotageDeck.reactorHeld(fixReactor.size(), match.practice() ? 1 : Math.min(2, match.alivePlayers().size()), held, ms, cfg.holdSeconds() * 1000L)) {
                     deck.stop(now);
                     clear(SabotageDeck.Kind.MELTDOWN);
                     match.tell("minigames.sabotage.reactor-safe");
@@ -362,7 +363,9 @@ final class Systems {
                         match.sound(o, "reactor-safe", 0.8f, 1.2f);
                     }
                 } else {
-                    p.sendActionBar(Text.parse("<#FFAA00>Holding. <white>Someone else must hold the other panel, now!"));
+                    p.sendActionBar(Text.parse(fixReactor.size() > 1
+                            ? "<#FFAA00>Holding. <white>Someone else must press the other panel at the same time!"
+                            : "<#FFAA00>Holding. <white>Someone else must press it with you at the same time!"));
                     Moments.play(p, "sabotage.holding");
                 }
             } else if (alive) {
