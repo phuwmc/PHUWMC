@@ -10,6 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Timers can have a sound of their own for a second, play only at the seconds you choose, and go up in pitch towards the end. Also the countdown of the waiting lobby: `sounds: countdown-last-pitch` and `countdown-by-second` in `minigames.yml`.
 - Commands as you like them (`manage:` in `commands.yml`, or the Network Studio: Communication, Commands). Switch one off, give it more names, or make your own that shows a message, opens a menu or runs another command. No restart needed. `/phuwmc` and `/leave` always stay on.
 - How long titles stay whose words are in another file (level up, daily streak, first join, `/hud title`, messages shown as a title): `titles:` in `moments.yml`.
+- Item frames, paintings, armour stands, displays and holograms in an arena stay there. They were deleted after every match. Nobody in a match can break, turn or empty them; what players place in Build Battle still goes.
 
 ### Changed
 - Taking back a friend request says "Friend request to <name> cancelled."

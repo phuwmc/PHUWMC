@@ -948,6 +948,10 @@ check("Count: 2" in (ps.get("sumoFigures") or "") and "Bea" in (ps.get("sumoSeco
       + str(ps.get("sumoFigures")) + " / " + str(ps.get("sumoSecond"))[:160])
 check("Ring (sumo, pofarena) ready" in (ps.get("sumoArenasEnd") or "") and "1. Ace - 1" in (ps.get("sumoStats") or ""),
       "sumo: the arena is free again afterwards and the game has its own statistics: " + (ps.get("sumoStats") or "")[:200])
+print("signs:", ps.get("signsBefore"), ps.get("signHit"), ps.get("signsAfter"))
+_n = lambda l: [int((re.search(r"ount: (\d+)", x or "") or [0, 0])[1]) for x in (l or [])]
+check(_n(ps.get("signsBefore")) == [2, 1, 1, 1] and _n(ps.get("signsAfter")) == [1, 1, 1, 0] and "stick" in (ps.get("signHit") or ""),
+      "arenas: an admin's item frame, armour stand and display are still there after a match and can't be emptied in one; a dropped item and what was placed in the match are gone: " + str(ps.get("signsAfter")))
 print("buildbattle:", {k: v for k, v in ps.items() if k.startswith("bb")})
 b1, b2 = ps.get("bbWhere1") or {"x": 0, "z": 0}, ps.get("bbWhere2") or {"x": 0, "z": 0}
 check("Plots is now open for matches" in (ps.get("bbEnable") or "") and "Build Battle (buildbattle) 1 arena(s) ready" in (ps.get("bbList") or ""),

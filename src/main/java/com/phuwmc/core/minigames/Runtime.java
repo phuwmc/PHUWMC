@@ -121,6 +121,22 @@ final class Runtime {
         return new ArrayList<>(matches.values());
     }
 
+    /** What hangs and stands in arenas. */
+    ArenaDecor decor;
+
+    /** Whether this place is in an arena that has a match, or is being put back after one. */
+    boolean inUse(Location at) {
+        if (at.getWorld() == null || matches.isEmpty() && resets.isEmpty()) {
+            return false;
+        }
+        for (Arena a : m.arenas().all()) {
+            if (busy(a) && a.hasBounds() && a.contains(at.getWorld().getName(), at.getX(), at.getY(), at.getZ())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     boolean busy(Arena a) {
         return matches.containsKey(a.name().toLowerCase(Locale.ROOT)) || resets.containsKey(a.name().toLowerCase(Locale.ROOT));
     }
@@ -1200,7 +1216,7 @@ final class Runtime {
 
     /**
      * Restores the arena to its saved blocks, a slice per tick so the server keeps running
-     * smoothly: entities and dropped items in the box go first, then every block that
+     * smoothly: entities and dropped items in the box go first (but not what an admin hung up, ArenaDecor), then every block that
      * differs from the snapshot is set back (without block updates, so water and sand stay put).
      */
     void reset(Arena arena, Runnable whenDone) {
@@ -1243,7 +1259,7 @@ final class Runtime {
                 w.addPluginChunkTicket(cx, cz, plugin);
                 for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
                     Location l = e.getLocation();
-                    if (!(e instanceof Player) && arena.contains(w.getName(), l.getX(), l.getY(), l.getZ())) {
+                    if (!(e instanceof Player) && !decor.stays(e) && arena.contains(w.getName(), l.getX(), l.getY(), l.getZ())) {
                         e.remove();
                     }
                 }
@@ -1282,7 +1298,7 @@ final class Runtime {
                     for (int cz = arena.minZ() >> 4; cz <= arena.maxZ() >> 4; cz++) {
                         for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
                             Location l = e.getLocation();
-                            if (!(e instanceof Player) && arena.contains(w.getName(), l.getX(), l.getY(), l.getZ())) {
+                            if (!(e instanceof Player) && !decor.stays(e) && arena.contains(w.getName(), l.getX(), l.getY(), l.getZ())) {
                                 e.remove();
                             }
                         }

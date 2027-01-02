@@ -411,6 +411,15 @@ async function where(name) {
     await rcon("minigames reload");
     s.sumoEnable = await rcon("minigames enable Ring");
     s.sumoList = plain(await rcon("minigames"));
+    // Hung up by an admin: stays when the arena is put back. Placed in a match (marked) and a dropped item: gone.
+    await rcon(W + "fill 192 64 -7 192 68 -7 minecraft:stone");
+    await rcon(W + 'summon minecraft:item_frame 192 66 -6 {Facing:3b,Invisible:1b,Tags:["ci_sign"],Item:{id:"minecraft:stick",count:1}}');
+    await rcon(W + 'summon minecraft:item_frame 192 67 -6 {Facing:3b,Tags:["ci_sign","phuwmc_match_placed"]}');
+    await rcon(W + 'summon minecraft:armor_stand 194 64 -7 {NoGravity:1b,Tags:["ci_sign"]}');
+    await rcon(W + 'summon minecraft:text_display 194 70 -7 {text:"hello",Tags:["ci_sign"]}');
+    await rcon(W + 'summon minecraft:item 194 64 -6 {NoGravity:1b,Tags:["ci_sign"],Item:{id:"minecraft:stone",count:1}}');
+    const signs = async (type) => plain(await rcon(W + "execute if entity @e[tag=ci_sign,type=minecraft:" + type + "]"));
+    s.signsBefore = [await signs("item_frame"), await signs("armor_stand"), await signs("text_display"), await signs("item")];
     board(bea);
     ace.chat("/join sumo");
     await sleep(600);
@@ -421,6 +430,8 @@ async function where(name) {
     s.sumoStatus = plain(await rcon("minigames status"));
     s.sumoWhere = await where("Bea");
     s.sumoBoardText = board(bea);
+    await rcon(W + 'damage @e[tag=ci_sign,type=minecraft:item_frame,limit=1,nbt={Invisible:1b}] 1 minecraft:player_attack by Ace');
+    s.signHit = await rcon(W + "data get entity @e[tag=ci_sign,type=minecraft:item_frame,limit=1,nbt={Invisible:1b}] Item.id");
     await rcon("damage Bea 5 minecraft:generic");
     await rcon("damage Bea 4 minecraft:player_attack by Ace");
     await sleep(600);
@@ -432,6 +443,7 @@ async function where(name) {
     // The podium is far from spawn, and the second pedestal is across a chunk border from where players arrive.
     s.sumoFigures = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=2000,y=-60,z=34,distance=..10]");
     s.sumoSecond = await rcon("data get entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=1998.5,y=-60,z=34.5,distance=..1,limit=1] CustomName");
+    s.signsAfter = [await signs("item_frame"), await signs("armor_stand"), await signs("text_display"), await signs("item")];
     s.sumoStats = plain(await rcon("minigames top wins sumo"));
     s.sumoArenasEnd = plain(await rcon("minigames arenas"));
 

@@ -692,6 +692,8 @@ public final class MinigamesModule extends Module implements Listener {
         ReloadResult games = reloadGames().and(party.reload());
         ok &= loadArenas();
         listen(this);
+        runtime.decor = new ArenaDecor(this, runtime);
+        listen(runtime.decor);
         listen(new MatchListener(this, runtime));
         hitDebug = new HitDebug(this, runtime);
         listen(hitDebug);
