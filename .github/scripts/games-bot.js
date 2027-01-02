@@ -1683,7 +1683,7 @@ async function wardrobe(s, bots) {
   s.seenBefore = !!(wb.players.Wda && wb.players.Wda.entity);
   wa.chat("/wardrobe");
   await sleep(2500);
-  s.copy = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.copy = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe,tag=!phuwmc_wardrobe_doll]");
   s.diamondsIn = await has("diamond");
   s.helmetIn = await has("leather_helmet");
   s.doorIn = await has("oak_door");
@@ -1712,7 +1712,7 @@ async function wardrobe(s, bots) {
   await sleep(300);
   wa.activateItem();
   await sleep(2500);
-  s.copyAfter = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.copyAfter = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe,tag=!phuwmc_wardrobe_doll]");
   s.diamondsAfter = await has("diamond");
   s.helmetAfter = await has("leather_helmet");
   s.seenAfter = !!(wb.players.Wda && wb.players.Wda.entity);
@@ -1734,18 +1734,18 @@ async function wardrobe(s, bots) {
   // Walking up to the doll is going in.
   await rcon("execute in minecraft:overworld run tp Wda 80.5 120 88.5 180 0");
   await sleep(1500);
-  s.doll = await count("@e[type=minecraft:armor_stand,tag=phuwmc_wardrobe_doll]");
+  s.doll = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe_doll]");
   await rcon("execute in minecraft:overworld run tp Wda 80.5 120 84.8 180 0");
   await sleep(2000);
-  s.walkedIn = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.walkedIn = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe,tag=!phuwmc_wardrobe_doll]");
   s.bright = plain(await rcon("data get entity Wda active_effects")).includes("night_vision");
   wa.chat("/wardrobe");
   await sleep(2500);
-  s.walkedOut = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.walkedOut = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe,tag=!phuwmc_wardrobe_doll]");
   s.brightAfter = plain(await rcon("data get entity Wda active_effects")).includes("night_vision");
   await rcon("wardrobe removestand");
   await sleep(1500);
-  s.dollGone = await count("@e[type=minecraft:armor_stand,tag=phuwmc_wardrobe_doll]");
+  s.dollGone = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe_doll]");
   await rcon("deop Wda");
 }
 

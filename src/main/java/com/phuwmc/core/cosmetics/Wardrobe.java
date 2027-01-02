@@ -136,7 +136,7 @@ final class Wardrobe implements Listener {
     // ---- The doll, and walking in ----------------------------------------------------------
 
     /** Stands where the copy will be while you are outside, and shows another hat every few seconds. */
-    private org.bukkit.entity.ArmorStand doll;
+    private Mannequin doll;
     private org.bukkit.entity.TextDisplay words;
     private int dollTicks;
     /** Who is at the doll already: they have been in, or couldn't go in, and have to step away first. */
@@ -205,6 +205,11 @@ final class Wardrobe implements Listener {
             List<String> models = List.copyOf(hatModels.values());
             module.modelHats().wear(doll, models.get(dollTicks / NEXT_HAT % models.size()), "Hat", false);
         }
+        if (doll != null && dollTicks % 20 == 0) {
+            for (Player p : plugin.getServer().getOnlinePlayers()) {
+                hideDoll(p, inside.containsKey(p.getUniqueId()));
+            }
+        }
         if (options.walkIn() <= 0) {
             return;
         }
@@ -224,16 +229,20 @@ final class Wardrobe implements Listener {
     }
 
     private void putDoll(Location place) {
-        doll = place.getWorld().spawn(place, org.bukkit.entity.ArmorStand.class, a -> {
+        doll = place.getWorld().spawn(place, Mannequin.class, a -> {
             a.addScoreboardTag(TAG);
             a.addScoreboardTag(TAG + "_doll");
             a.setPersistent(false);
             a.setInvulnerable(true);
             a.setGravity(false);
             a.setSilent(true);
-            a.setArms(true);
-            a.setBasePlate(false);
+            a.setImmovable(true);
             a.setCollidable(false);
+            a.setCustomNameVisible(false);
+            // Its skin is in the resource pack (pack/cosmetics), so only who has that sees it.
+            a.setVisibleByDefault(false);
+            a.setProfile(ResolvableProfile.resolvableProfile().skinPatch(s -> s.body(net.kyori.adventure.key.Key.key("nano", "entity/doll"))
+                    .model(org.bukkit.profile.PlayerTextures.SkinModel.CLASSIC)).build());
         });
         if (!options.dollText().isBlank()) {
             words = place.getWorld().spawn(place.clone().add(0, 2.75, 0), org.bukkit.entity.TextDisplay.class, t -> {
@@ -245,16 +254,13 @@ final class Wardrobe implements Listener {
                 t.text(Text.parse(options.dollText()));
             });
         }
-        for (Player in : players()) {
-            hideDoll(in, true);
-        }
         dollTicks = NEXT_HAT - 20; // its first hat in a second
     }
 
     private void hideDoll(Player p, boolean hide) {
         for (org.bukkit.entity.Entity e : new org.bukkit.entity.Entity[]{doll, words}) {
             if (e != null) {
-                if (hide) {
+                if (hide || e == doll && !module.seesModels(p)) {
                     p.hideEntity(plugin, e);
                 } else {
                     p.showEntity(plugin, e);

@@ -22,9 +22,27 @@ def item(name):
     return js({"model": {"type": "minecraft:model", "model": f"nano:{name}"}})
 
 
+def doll():
+    """The skin of the wardrobe's wooden doll: bare wood, darker where a part ends."""
+    from PIL import Image
+    from kit import tones
+    high, wood, low = tones("#e0ab6b")
+    skin = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    for u, v, w, h, d in ((0, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (32, 48, 4, 12, 4), (0, 16, 4, 12, 4), (16, 48, 4, 12, 4)):
+        for x0, y0, fw, fh, side in ((u + d, v, w, d, 0), (u + d + w, v, w, d, 0), (u, v + d, d, h, 1), (u + d, v + d, w, h, 1), (u + d + w, v + d, d, h, 1), (u + 2 * d + w, v + d, w, h, 1)):
+            for y in range(fh):
+                for x in range(fw):
+                    joint = side and h == 12 and w == 4 and y == 5
+                    c = low if side and y == fh - 1 or joint else high if side and y in (1, 2) and 1 <= x <= fw // 3 else wood
+                    skin.putpixel((x0 + x, y0 + y), c + (255,))
+    for x in range(2, 6):
+        skin.putpixel((8 + x, 12), low + (255,))  # a hint of a face
+    return skin
+
+
 def make():
     """path in the pack -> bytes, and what the plugin has to know of the pets."""
-    files, rigs = {}, {}
+    files, rigs = {"assets/nano/textures/entity/doll.png": png(doll())}, {}
     for d in hats.ALL:
         d.bake()
         elements = d.elements(d.boxes)

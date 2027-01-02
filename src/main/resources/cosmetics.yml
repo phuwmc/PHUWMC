@@ -926,7 +926,7 @@ wear-options:
 # The wardrobe (/wardrobe): try on and buy cosmetics in front of a copy of yourself that turns slowly.
 # Set where players stand with /wardrobe setstand (stand there facing the way the copy should be).
 #   walk-in:   who comes this close (in blocks) to where the copy stands goes in by themselves. 0 = only with /wardrobe
-#   doll:      an armour stand there while you are outside, that shows another hat every few seconds
+#   doll:      a wooden doll there while you are outside, that shows another hat every few seconds
 #   doll-text: what stands over it. "" = nothing
 #   bright:    players see well in there, however dark the room is
 #   distance:  how far in front of the player the copy stands
