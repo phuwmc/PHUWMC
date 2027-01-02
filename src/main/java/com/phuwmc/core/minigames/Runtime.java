@@ -289,6 +289,11 @@ final class Runtime {
         return lobby != null && lobby.test || match != null && testing.contains(match);
     }
 
+    /** Whether this match was started with /game test. */
+    boolean isTest(Match match) {
+        return testing.contains(match);
+    }
+
     Match watched(UUID id) {
         Object[] w = watching.get(id);
         return w == null ? null : (Match) w[0];

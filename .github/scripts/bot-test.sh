@@ -1402,6 +1402,9 @@ check(s2.get("secondCall") is False and s2.get("callInMeltdown") is False,
 check(s2.get("gone") is True and s2.get("were") is True and _ready(s2, "Lab", "sabotage"),
       "sabotage: a meltdown nobody stops gives the Saboteurs the win, the result names them, and the arena is free: " + str([s2.get("gone"), s2.get("panelError")]))
 check(s2.get("afkOut") is True, "a player waiting for a game who goes AFK is taken out of it and told why: " + str([s2.get("afkOut"), (s2.get("afkReload") or "")[:80]]))
+so = gs.get("sabotageSolo", {})
+check(so.get("go") is True and "Lab (sabotage, pofarena) running" in (so.get("still") or "") and "Lab (sabotage, pofarena) running" not in (so.get("after") or "Lab (sabotage, pofarena) running"),
+      "sabotage: /game test on your own goes on until you leave: " + str(so)[:600])
 s3 = gs.get("sabotage3", {})
 print("sabotage3:", s3)
 check(s3.get("go") is True and s3.get("errors") == [] and sorted((s3.get("done") or {}).values()) == [2, 2, 2, 2],

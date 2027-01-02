@@ -558,6 +558,11 @@ public final class MinigamesModule extends Module implements Listener {
         return tick != null && tick == plugin.getServer().getCurrentTick();
     }
 
+    /** Whether this match was started with /game test: it counts for nothing. */
+    public boolean isTest(com.phuwmc.core.minigames.framework.Match match) {
+        return runtime.isTest(match);
+    }
+
     Runtime runtime() {
         return runtime;
     }

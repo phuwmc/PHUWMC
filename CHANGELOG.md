@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.110.0 (2027-01-02)
+
+### Added
+- Sabotage can be tried on your own: `/game test sabotage <arena>` with one or two players goes on instead of ending at once. You have the Saboteur's tools and work to do, and one player can hold the reactor.
+
 ## 3.109.0 (2027-01-02)
 
 ### Added

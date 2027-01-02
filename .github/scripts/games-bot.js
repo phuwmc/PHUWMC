@@ -1102,6 +1102,21 @@ async function sabotage2(s, bots) {
 }
 
 // ---- Sabotage, work done in the world: a keypad of nine real buttons and three valve wheels ----
+// ---- Sabotage on your own: /game test goes on, and one player can try the systems ----
+async function sabotageSolo(s, bots) {
+  await rcon("op Solo"); await sleep(500);
+  mark("Solo");
+  bots[0].chat("/game test sabotage Lab");
+  s.go = await waitNew("Solo", /A test on your own/, 45000);
+  await sleep(9000);
+  s.still = plain(await rcon("minigames arenas"));
+  bots[0].chat("/leave");
+  await sleep(6000);
+  s.after = plain(await rcon("minigames arenas"));
+  await rcon("deop Solo");
+  await sleep(6000);
+}
+
 async function sabotage3(s, bots) {
   const names = ["Sda", "Sdb", "Sdc", "Sdd", "Sde"];
   await rcon(W + "forceload add 1904 -16 1951 15");
@@ -1879,6 +1894,7 @@ async function casino(s, bots) {
     await run("stalker", ["Stk", "Stl"], stalker);
     await run("sabotage", ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"], sabotage);
     await run("sabotage2", ["Sca", "Scb", "Scc", "Scd", "Sce"], sabotage2);
+    await run("sabotageSolo", ["Solo"], sabotageSolo);
     await run("sabotage3", ["Sda", "Sdb", "Sdc", "Sdd", "Sde"], sabotage3);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);

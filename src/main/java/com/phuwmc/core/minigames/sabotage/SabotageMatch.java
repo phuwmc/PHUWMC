@@ -251,8 +251,12 @@ public final class SabotageMatch extends SimpleMatch {
     protected void begun() {
         long now = System.currentTimeMillis();
         meetings.start();
+        boolean practice = practice();
         for (Player p : alivePlayers()) {
             tasks.show(p);
+            if (practice) {
+                minigames.plugin().messages().send(p, "minigames.sabotage.practice");
+            }
             if (saboteur(p.getUniqueId())) {
                 shivReady.put(p.getUniqueId(), now + settings.shivFirst() * 1000L);
                 p.setCooldown(SHIV, settings.shivFirst() * 20);
@@ -343,6 +347,11 @@ public final class SabotageMatch extends SimpleMatch {
         };
     }
 
+    /** A test game (/game test) with too few players to be a real one. */
+    boolean practice() {
+        return started.size() < 3 && minigames.isTest(this);
+    }
+
     private int count(boolean saboteursWanted) {
         int n = 0;
         for (UUID id : alive()) {
@@ -419,7 +428,9 @@ public final class SabotageMatch extends SimpleMatch {
         if (won != null || meetings.on()) {
             return; // nothing is decided in the middle of a meeting
         }
-        Roles.Side side = Roles.winner(count(false), count(true), TaskBoard.allDone(tasks.done(), tasks.total()), systems.failed(), timeUp);
+        // A test by one or two: the numbers would end it at once, so they don't count and the map can be tried.
+        int personnel = practice() ? Math.max(count(false), count(true) + 1) : count(false);
+        Roles.Side side = Roles.winner(personnel, count(true), TaskBoard.allDone(tasks.done(), tasks.total()), systems.failed(), timeUp);
         if (side == null) {
             return;
         }

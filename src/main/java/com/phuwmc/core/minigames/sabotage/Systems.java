@@ -335,7 +335,7 @@ final class Systems {
         if (panel != null) {
             if (alive && deck.active() == SabotageDeck.Kind.MELTDOWN) {
                 held.put(panel, new long[]{p.getUniqueId().getLeastSignificantBits(), now});
-                if (SabotageDeck.reactorHeld(fixReactor.size(), held, now, cfg.holdSeconds())) {
+                if (SabotageDeck.reactorHeld(match.practice() ? 1 : fixReactor.size(), held, now, cfg.holdSeconds())) {
                     deck.stop(now);
                     clear(SabotageDeck.Kind.MELTDOWN);
                     match.tell("minigames.sabotage.reactor-safe");

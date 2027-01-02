@@ -1214,6 +1214,7 @@ minigames:
     sabotage-started: "<#FFAA00>Sabotage:</#FFAA00> <white><sabotage></white> <gray>(started by <white><player></white>). Only Saboteurs see this."
     power-back: "<gray>The power is back."
     reactor-safe: "<gray>The reactor is stable again."
+    practice: "<yellow>A test on your own: it doesn't end by itself, so try everything.</yellow> <gray>One hand is enough at the reactor. Stop with <white>/leave</white>."
     meltdown-win: "<#FFAA00><bold>★ The reactor is gone. The Saboteurs win.</bold></#FFAA00>"
     meeting-called: "<#FF5555><bold>Emergency meeting.</bold></#FF5555> <gray>Called by <white><player></white>."
     body-reported: "<#FF5555><bold>A body.</bold></#FF5555> <gray><white><player></white> found <white><body></white>: <evidence>."
