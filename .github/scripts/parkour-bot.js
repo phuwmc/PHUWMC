@@ -48,6 +48,8 @@ async function walk(bot, to, ground = true) {
     const n = far <= 0.4 ? to : p.plus(d.scaled(0.4 / far));
     (bot.sent ||= []).push([n.x, n.y, n.z].map((v) => +v.toFixed(2)).join(" ")); bot.sent = bot.sent.slice(-8);
     bot.rawWrite("position_look", { x: n.x, y: n.y, z: n.z, yaw: 0, pitch: 0, onGround: ground, flags: { onGround: ground, hasHorizontalCollision: false } });
+    // One step a tick: two without the end of a tick between them, and the server kicks for an invalid movement now and then.
+    bot.rawWrite("tick_end", {});
     bot.entity.position = n.clone();
     last = n.clone();
     await sleep(50);
