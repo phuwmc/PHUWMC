@@ -10,6 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - `/minigames setup stick` gives the setup stick again when you lost it.
 
 ### Changed
+- A doorway in Sabotage can be up to 9 wide and 9 high (it was 5 by 5), and the guide says so at once when one is too big.
 - Sabotage's arena guide asks for the keypad's nine buttons right after the keypad, and for the valve wheels right after the valve console.
 
 ### Fixed

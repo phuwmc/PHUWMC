@@ -33,6 +33,8 @@ class MovingWallsTest {
     void aWallThatIsTooBigIsLeftOut() {
         Map<Integer, int[]> wide = Map.of(1, new int[]{0, 65, 0}, 2, new int[]{7, 66, 0});
         assertEquals(0, MovingWalls.boxes(wide).size());
+        assertEquals(1, MovingWalls.boxes(wide, MovingWalls.DOOR).size(), "a doorway may be wider");
+        assertEquals("", MovingWalls.problem(wide, MovingWalls.DOOR));
         assertTrue(MovingWalls.problem(wide).contains("too big"));
         Map<Integer, int[]> thick = Map.of(1, new int[]{0, 65, 0}, 2, new int[]{2, 67, 2});
         assertEquals(0, MovingWalls.boxes(thick).size());

@@ -319,6 +319,18 @@ final class ArenaSetup implements Listener {
                         return;
                     }
                     String warn = a.hasBounds() && !a.contains(here) ? " <yellow>It is outside the arena's box.</yellow>" : "";
+                    if (step.group().equals("door") && step.number() % 2 == 0) {
+                        java.util.Map<Integer, int[]> pair = new java.util.HashMap<>();
+                        for (int n : List.of(step.number() - 1, step.number())) {
+                            Pos at = a.points("door").get(n);
+                            if (at != null) {
+                                pair.put(n, new int[]{at.blockX(), at.blockY(), at.blockZ()});
+                            }
+                        }
+                        String wrong = com.phuwmc.core.minigames.hunters.MovingWalls.problem(pair, com.phuwmc.core.minigames.hunters.MovingWalls.DOOR);
+                        warn += wrong.isEmpty() ? " That makes doorway " + step.number() / 2 + "."
+                                : " <yellow>That doorway won't work: " + esc(wrong.replace("wall", "door")) + ". <white>/minigames setup back</white> and try again.</yellow>";
+                    }
                     say(p, "success", itself && !step.group().equals("wall") ? step.group() + " " + step.number() + " is that block." + warn
                             : itself ? "Wall corner " + step.number() + " is that block."
                             + (step.number() % 2 == 0 ? " That makes wall " + step.number() / 2 + "." : " Now right-click the opposite corner block.") + warn

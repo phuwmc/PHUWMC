@@ -55,7 +55,7 @@
 #   button    the emergency button: right-click the block players will click
 #   fix-power     the Electrical panel that ends a power failure (none = it only ends by itself)
 #   fix-reactor   the reactor panels: mark two, a few blocks apart (none = no meltdown on this map)
-#   door          two opposite corner blocks per doorway, up to 5 by 5 and 2 thick (none = no lockdown)
+#   door          two opposite corner blocks per doorway, up to 9 by 9 and 2 thick (none = no lockdown)
 #   vent          pairs of blocks: 1 leads to 2 and back, 3 to 4...
 #   room          two opposite corner blocks per room (bottom corner, then the opposite top corner).
 #                 The first pair is the first name in rooms: names below, the second pair the second...

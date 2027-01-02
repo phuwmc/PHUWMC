@@ -83,11 +83,11 @@ final class Systems {
         arena.points("fix-reactor").forEach((n, at) -> fixReactor.put(block(w, at), n));
         Map<Integer, int[]> corners = new HashMap<>();
         arena.points("door").forEach((n, at) -> corners.put(n, new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())}));
-        String problem = MovingWalls.problem(corners);
+        String problem = MovingWalls.problem(corners, MovingWalls.DOOR);
         if (!problem.isEmpty()) {
             minigames.plugin().getLogger().warning("[Sabotage] " + arena.name() + ": " + problem.replace("wall", "door") + ". That door is left out.");
         }
-        doors.addAll(MovingWalls.boxes(corners));
+        doors.addAll(MovingWalls.boxes(corners, MovingWalls.DOOR));
         // Vents come in pairs: 1 leads to 2 and back, 3 to 4...
         TreeMap<Integer, Pos> v = new TreeMap<>(arena.points("vent"));
         for (Map.Entry<Integer, Pos> e : v.entrySet()) {

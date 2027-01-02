@@ -94,7 +94,7 @@ final class ArenaSetupPlan {
             Map.entry("sabotage.fix-power", new Hint("Power Failure: right-click the Electrical panel that brings the lights back (with none, a power failure only ends by itself)", 0)),
             Map.entry("sabotage.fix-reactor", new Hint("Reactor Meltdown: right-click reactor panel <n>. Mark two, a few blocks apart: two players must hold them at once."
                     + " With none, there is no meltdown", 0)),
-            Map.entry("sabotage.door", new Hint("Door Lockdown: right-click one corner block of a doorway, then the opposite corner (this is click <n>; up to 5 by 5, 2 thick)."
+            Map.entry("sabotage.door", new Hint("Door Lockdown: right-click one corner block of a doorway, then the opposite corner (this is click <n>; up to 9 by 9, 2 thick)."
                     + " The empty space between them fills while a door is shut", 0)),
             Map.entry("sabotage.vent", new Hint("Vents, for Saboteurs only: right-click a vent block, then the one it leads to (this is click <n>; 1 and 2 are a pair, 3 and 4...)", 0)),
             Map.entry("sabotage.room", new Hint("Rooms: right-click a block in one bottom corner of a room, then one in the opposite top corner (this is click <n>)."

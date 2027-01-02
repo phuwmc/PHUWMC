@@ -834,7 +834,7 @@ async function sabotage(s, bots) {
     { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring"),
       // The Electrical panel, two reactor panels, a doorway (two corners of the empty space) and a pair of vents in the floor.
       "fix-power": [[1866.5, 65.0, -5.5]], "fix-reactor": [[1874.5, 65.0, -5.5], [1878.5, 65.0, -5.5]],
-      door: [[1868.5, 65.0, 2.5], [1868.5, 66.0, 4.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5], [1854.5, 64.0, 1.5], [1876.5, 65.0, 6.5], [1858.5, 65.0, 1.5], [1872.5, 64.0, -2.5]],
+      door: [[1868.5, 65.0, -1.5], [1868.5, 66.0, 5.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5], [1854.5, 64.0, 1.5], [1876.5, 65.0, 6.5], [1858.5, 65.0, 1.5], [1872.5, 64.0, -2.5]],
       // The emergency button, and two rooms: the west half and the east half of the floor.
       button: [[1863.5, 65.0, -7.5]], room: [[1846.5, 64.0, -8.5], [1864.5, 70.0, 8.5], [1865.5, 64.0, -8.5], [1880.5, 70.0, 8.5]] });
   await rcon(W + "setblock 1863 65 -8 minecraft:redstone_block");
