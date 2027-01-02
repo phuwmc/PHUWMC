@@ -202,7 +202,7 @@ sounds:
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)
-# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_room% (the room you are in) %mg_post% (your own room) %mg_time_left%
+# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or None) %mg_room% (the room you are in) %mg_post% (your own room) %mg_time_left%
 # <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
 # of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:

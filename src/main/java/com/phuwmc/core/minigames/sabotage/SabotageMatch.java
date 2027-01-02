@@ -377,7 +377,7 @@ public final class SabotageMatch extends SimpleMatch {
             case "personnel" -> String.valueOf(count(false));
             case "alive" -> String.valueOf(alive().size());
             case "tasks" -> tasks.done() + "/" + tasks.total();
-            case "sabotage" -> systems.running();
+            case "sabotage" -> systems.running().isEmpty() ? "None" : systems.running();
             case "post" -> viewer == null ? "" : posts.getOrDefault(viewer.getUniqueId(), "");
             case "room" -> viewer == null ? "" : roomAt(viewer.getLocation());
             case "progress" -> Math.round(TaskBoard.progress(tasks.done(), tasks.total()) * 100) + "%";

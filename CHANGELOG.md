@@ -10,7 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Fixed
 - Sabotage: the bars of a locked door are joined up. There were gaps between them to walk through.
-- The sidebar shows the sabotage that is running, and not `%mg_sabotage%`. The same for a value in Territory, Trivia, Try To Death and Colour Run.
+- The sidebar shows the sabotage that is running (or None), and not `%mg_sabotage%`. The same for a value in Territory, Trivia, Try To Death and Colour Run.
 - Sabotage: nobody has a sword in the first minute. The Saboteur started with it in their hand, so everyone saw who it was. Now it comes after 60 seconds, in their first slot, and only they are told (`shiv: first-after-seconds` in `games/sabotage.yml`). The sword and the panel are also put away during a meeting.
 
 ## 3.109.0 (2027-01-02)
