@@ -356,6 +356,16 @@ const join = (name) => new Promise((resolve) => {
       c.mapPhoto = s.mapPhoto.join() === "422,200,404" && seen[0] === 200 && seen[1] === "image/jpeg" && seen[2].equals(picture);
     }
     // Friends across the servers: Nora, on the game server, is told when Omar comes online in the lobby, and sees where he is.
+    // Asked and taken back: the old [Yes] asks nothing in return, and there is nothing left on either side.
+    const friendSays = async (who, command, words) => { const lines = who.chatLines, from = lines.length; who.chat(command); return waitFor(() => lines.slice(from).some((l) => words.test(l)), 8000); };
+    const asked1 = await friendSays(omar, "/friend add Nora", /You asked Nora/) && await waitFor(() => bot.chatLines.some((l) => /Omar wants to be your friend/.test(l)), 8000);
+    await sleep(2000);
+    const back1 = await friendSays(omar, "/friend remove Nora", /Friend request to Nora cancelled/), gone1 = await friendSays(bot, "/friend accept Omar", /request from Omar is gone/);
+    const none1 = !omar.chatLines.some((l) => /Nora wants to be your friend/.test(l)) && await friendSays(omar, "/friend remove Nora", /are not friends/);
+    s.friendBack = [asked1, back1, gone1, none1];
+    c.friendBack = asked1 && back1 && gone1 && none1;
+    await sleep(2000);
+    bot.chatLines.length = 0;
     omar.chat("/friend add Nora");
     await waitFor(() => bot.chatLines.some((l) => /Omar wants to be your friend/.test(l)), 8000);
     c.friendButtons = bot.raw.some((l) => l.includes("/friend accept Omar") && l.includes("/friend deny Omar"));

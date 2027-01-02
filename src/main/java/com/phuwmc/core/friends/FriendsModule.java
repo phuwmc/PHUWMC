@@ -199,6 +199,14 @@ public final class FriendsModule extends Module implements Listener {
     // ---- Asking and ending ----------------------------------------------------------------------
 
     void add(Player p, UUID them, String name) {
+        ask(p, them, name, false);
+    }
+
+    void accept(Player p, UUID them, String name) {
+        ask(p, them, name, true);
+    }
+
+    private void ask(Player p, UUID them, String name, boolean answer) {
         UUID me = p.getUniqueId();
         if (me.equals(them)) {
             plugin.messages().send(p, "friends.self");
@@ -210,7 +218,7 @@ public final class FriendsModule extends Module implements Listener {
             plugin.messages().send(p, "friends.slow");
             return;
         }
-        plugin.database().transaction(c -> FriendStore.add(c, me, them, now)).whenComplete((r, e) -> plugin.sync(() -> {
+        plugin.database().transaction(c -> answer ? FriendStore.accept(c, me, them, now) : FriendStore.add(c, me, them, now)).whenComplete((r, e) -> plugin.sync(() -> {
             if (!p.isOnline()) {
                 return;
             }
@@ -225,16 +233,24 @@ public final class FriendsModule extends Module implements Listener {
                 case ALREADY_ASKED -> "friends.already-asked";
                 case FULL -> "friends.full";
                 case THEY_ARE_FULL -> "friends.they-full";
+                case GONE -> "friends.gone";
             };
             plugin.messages().send(p, key, Placeholder.unparsed("name", name), Placeholder.unparsed("most", String.valueOf(FriendStore.MOST)));
             if (r == FriendStore.Result.ASKED || r == FriendStore.Result.FRIENDS) {
                 changed(p, them, r == FriendStore.Result.ASKED ? "asked" : "yes", null);
+            } else if (r == FriendStore.Result.GONE) {
+                load(me, null);
             }
         }));
     }
 
     void remove(Player p, UUID them, String name, Runnable then) {
         Friend was = links.getOrDefault(p.getUniqueId(), Map.of()).get(them);
+        // In a menu "take it back" comes where "ask" was: the second click of a double click must not undo the first.
+        Long asked = lastAsk.get(p.getUniqueId());
+        if (was != null && was.link() == Link.SENT && asked != null && System.currentTimeMillis() - asked < 1500) {
+            return;
+        }
         plugin.database().transaction(c -> FriendStore.remove(c, p.getUniqueId(), them)).whenComplete((any, e) -> plugin.sync(() -> {
             if (!p.isOnline()) {
                 return;
@@ -360,7 +376,7 @@ public final class FriendsModule extends Module implements Listener {
                 if (click.isRightClick()) {
                     remove(who, f.id(), f.name(), null);
                 } else {
-                    add(who, f.id(), f.name());
+                    accept(who, f.id(), f.name());
                 }
             });
         }
@@ -414,7 +430,14 @@ public final class FriendsModule extends Module implements Listener {
             String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             boolean named = args.length >= 2;
             switch (sub) {
-                case "add", "accept" -> {
+                case "accept" -> {
+                    if (named) {
+                        m.find(p, args[1], (id, name) -> m.accept(p, id, name));
+                    } else {
+                        messages().send(p, "usage", Placeholder.unparsed("usage", "/friend accept <player>"));
+                    }
+                }
+                case "add" -> {
                     if (named) {
                         m.find(p, args[1], (id, name) -> m.add(p, id, name));
                     } else {

@@ -507,6 +507,7 @@ check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leav
 check "sp cosmeticCounted && sp cosmeticGone" "Cosmetic maker: the Studio counts who has and wears it, and a deleted one is gone from the game"
 check "sp mapSwitched" "Map manager: a map is switched off and on again on the game server"
 check "sp mapsCounted && sp mapPhoto" "Map manager: games on it are counted, and its picture is only for who is signed in"
+check "sp friendBack" "Friends: a request that is taken back is gone on both servers, and its old [Yes] asks nothing in return"
 check "sp friendButtons" "Friends: the buttons of a request in chat carry the name of who asked"
 check "sp friends" "Friends: asked and answered, told when a friend comes online on another server, and shown there"
 check "sp leaveToLobby" "Leaving the queue on the game server takes the player back to the lobby server"

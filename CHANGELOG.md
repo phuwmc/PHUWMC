@@ -16,6 +16,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - The last seconds of building in Build Battle go up in pitch.
 
 ### Fixed
+- A friend request that was cancelled is really gone: the old [Yes] in chat no longer sends a new request back. And a double click on "Add as a friend" no longer cancels it straight away.
 - Staff sometimes missed their own commands (`/kick`, `/mute`, `/tp`...) in the suggestions after joining. The list is now sent once more a second later.
 
 ## 3.105.2 (2027-01-02)

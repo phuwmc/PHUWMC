@@ -16,7 +16,7 @@ final class FriendStore {
     /** How things stand with someone. */
     enum Link { FRIEND, SENT, ASKED }
 
-    enum Result { ASKED, FRIENDS, ALREADY, ALREADY_ASKED, FULL, THEY_ARE_FULL }
+    enum Result { ASKED, FRIENDS, ALREADY, ALREADY_ASKED, FULL, THEY_ARE_FULL, GONE }
 
     /** Someone a player is friends with, asked, or was asked by. */
     record Friend(UUID id, String name, Link link, long since) {
@@ -106,6 +106,12 @@ final class FriendStore {
         }
         put(c, me, them, 0, now);
         return Result.ASKED;
+    }
+
+    /** Says yes, and only that: a request that was taken back is gone, and its old button asks nothing. */
+    static Result accept(Connection c, UUID me, UUID them, long now) throws SQLException {
+        Integer mine = state(c, me, them);
+        return (mine == null || mine != 1) && state(c, them, me) == null ? Result.GONE : add(c, me, them, now);
     }
 
     /** Ends it from both sides: friends, one's own request, or theirs. Whether there was anything. */

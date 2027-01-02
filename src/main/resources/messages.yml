@@ -281,6 +281,8 @@ friends:
   removed: "<gray>You and <white><name></white> are not friends any more."
   said-no: "<gray>You said no to <white><name></white>."
   taken-back: "<gray>Friend request to <white><name></white> cancelled."
+  # The answer came too late: they took their request back.
+  gone: "<gray>The friend request from <white><name></white> is gone."
   not: "<gray>You and <white><name></white> are not friends."
   offline: "<gray><white><name></white> is not online any more."
   here: "<gray><white><name></white> is on this server too."

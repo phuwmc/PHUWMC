@@ -49,6 +49,16 @@ class FriendStoreTest {
         assertTrue(db.transaction(c -> FriendStore.remove(c, ben, ana)).get());
         assertEquals(null, link(ana, ben));
         assertFalse(db.transaction(c -> FriendStore.remove(c, ben, ana)).get());
+        // A yes to a request that was taken back asks nothing in return.
+        assertEquals(FriendStore.Result.ASKED, add(ben, cas));
+        assertTrue(db.transaction(c -> FriendStore.remove(c, ben, cas)).get());
+        assertEquals(FriendStore.Result.GONE, db.transaction(c -> FriendStore.accept(c, cas, ben, 5)).get());
+        assertEquals(null, link(ben, cas));
+        assertEquals(null, link(cas, ben));
+        assertEquals(FriendStore.Result.ASKED, add(ben, cas));
+        assertEquals(FriendStore.Result.FRIENDS, db.transaction(c -> FriendStore.accept(c, cas, ben, 5)).get());
+        assertEquals(FriendStore.Result.ALREADY, db.transaction(c -> FriendStore.accept(c, cas, ben, 5)).get());
+        assertTrue(db.transaction(c -> FriendStore.remove(c, ben, cas)).get());
         // There is an end to how many can be asked.
         for (int i = 0; i < FriendStore.MOST; i++) {
             assertEquals(FriendStore.Result.ASKED, add(cas, UUID.randomUUID()));
