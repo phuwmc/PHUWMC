@@ -154,33 +154,82 @@ class CosmeticsSettingsTest {
     }
 
     @Test
-    void theBundledFileHasNoHatDesignsAndFifteenPets() {
+    void theBundledHatsAndPetsAreAllInTheResourcePack() throws Exception {
         List<String> warnings = new ArrayList<>();
         CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
         assertTrue(warnings.isEmpty(), warnings.toString());
-        assertEquals(List.of("none"), List.copyOf(s.hats().keySet()), "hat designs come later, as custom models");
-        assertTrue(s.hatParts().values().stream().allMatch(List::isEmpty));
-        assertEquals(16, s.pets().size());
+        assertEquals("none", s.first(Kind.HAT).key());
         assertEquals("none", s.first(Kind.PET).key());
-        assertEquals(15, s.petSpecs().size(), "every pet but none has a mob");
-        assertTrue(s.petSpecs().get("sheep").baby());
-        assertEquals(org.bukkit.entity.EntityType.SHEEP, s.petSpecs().get("sheep").type());
+        assertEquals(28, s.hats().size());
+        assertEquals(s.hats().size() - 1, s.hatModels().size(), "every hat but none has a model");
+        assertEquals(PetRig.all().keySet(), s.petSpecs().keySet(), "every pet of the pack is for sale, and no other");
+        try (var pack = new java.util.zip.ZipFile("pack/nano-games-pack.zip")) {
+            for (String model : s.hatModels().values()) {
+                for (String file : List.of("items/hat/" + model + ".json", "models/hat/" + model + ".json", "textures/item/hat/" + model + ".png")) {
+                    assertNotNull(pack.getEntry("assets/nano/" + file), file + " is not in the pack: run pack/build.py");
+                }
+            }
+            for (var pet : PetRig.all().entrySet()) {
+                assertNotNull(pack.getEntry("assets/nano/items/pet/" + pet.getKey() + ".json"), pet.getKey());
+                for (PetRig.Part part : pet.getValue().parts()) {
+                    assertEquals(part.drawn(), pack.getEntry("assets/nano/items/pet/" + pet.getKey() + "/" + part.name() + ".json") != null, pet.getKey() + " " + part.name());
+                }
+            }
+        }
         assertFalse(s.wear().hatsInGames(), "hats would give hiders and the Murderer away");
         assertFalse(s.wear().petsInGames());
-        assertFalse(s.wear().seeOwnHat());
+        assertTrue(s.wear().seeOwnHat() && s.wear().onlyWithPack());
         assertEquals(3.0, s.wear().petFollow());
         assertEquals(12.0, s.wear().petTeleport());
     }
 
     @Test
-    void hatsAndPetsAreComingSoonUnlessTheFileSaysOtherwise() {
+    void aPetLooksWhereItIsTurnedAndStandsOnTheGround() {
+        PetRig duck = PetRig.all().get("duckling");
+        int head = duck.parts().stream().map(PetRig.Part::name).toList().indexOf("head");
+        // Yaw 0 is south (z up), 90 is west (x down).
+        var south = duck.pose(new PetRig.Motion(0, 0, 0, 0, 0)).get(head).at();
+        assertTrue(south.z() > 0.02 && Math.abs(south.x()) < 0.01, south.toString());
+        var west = duck.pose(new PetRig.Motion(90, 0, 0, 0, 0)).get(head).at();
+        assertTrue(west.x() < -0.02 && Math.abs(west.z()) < 0.01, west.toString());
+        for (PetRig rig : PetRig.all().values()) {
+            for (var part : rig.pose(new PetRig.Motion(30, 1.2, 1, 3, 0))) {
+                assertTrue(part == null || part.at().y() >= 0 && part.at().y() < 1.6, String.valueOf(part));
+            }
+            var still = rig.pose(new PetRig.Motion(0, 0, 0, 0, 0)).getFirst().at();
+            assertTrue(rig.pose(new PetRig.Motion(0, 0, 0, 0, 0.5)).getFirst().at().y() > still.y() + 0.15, "it hops");
+        }
+    }
+
+    @Test
+    void legsOnEitherSideSwingTheOtherWay() {
+        var m = new PetRig.Motion(0, Math.PI / 2, 1, 0, 0);
+        assertEquals(-PetRig.moves("leg_a", m)[0], PetRig.moves("leg_b2", m)[0], 1e-4);
+        assertEquals(PetRig.moves("leg_a2", m)[0], PetRig.moves("leg_a", m)[0], 1e-4);
+        assertEquals(0, PetRig.moves("leg_a", new PetRig.Motion(0, 1, 0, 9, 0))[0], 1e-4, "standing still");
+    }
+
+    @Test
+    void theOldPetsGoOnceAndWhatTheOwnerChangedStays() throws Exception {
+        YamlConfiguration old = new YamlConfiguration();
+        old.loadFromString("coming-soon: [hats, trails, pets]\npets:\n  none: {price: 0}\n  sheep: {mob: SHEEP, price: 300}\n  fox: {mob: FOX, price: 9}\n  snail: {mob: TURTLE, price: 800}\n"
+                + "wear-options:\n  see-own-hat: false\n");
+        assertTrue(com.phuwmc.core.core.DefaultsUpgrade.customHats(old));
+        assertEquals(java.util.Set.of("none", "fox", "snail"), old.getConfigurationSection("pets").getKeys(false));
+        assertEquals(List.of("trails"), old.getStringList("coming-soon"));
+        assertTrue(old.getBoolean("wear-options.see-own-hat"));
+        assertFalse(com.phuwmc.core.core.DefaultsUpgrade.customHats(old));
+    }
+
+    @Test
+    void aKindIsComingSoonOnlyWhenTheFileSaysSo() {
         List<String> warnings = new ArrayList<>();
         // The bundled file, and a server's own file from before the setting existed (it has no coming-soon line).
         CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
         YamlConfiguration old = bundled();
         old.set("coming-soon", null);
         for (CosmeticsSettings each : List.of(s, CosmeticsSettings.parse(old, bundled(), warnings))) {
-            assertEquals(java.util.EnumSet.of(Kind.HAT, Kind.PET), each.comingSoon());
+            assertTrue(each.comingSoon().isEmpty());
             assertFalse(each.soon(Kind.WIN) || each.soon(Kind.KILL) || each.soon(Kind.CAGE) || each.soon(Kind.CHAT) || each.soon(Kind.ARROW) || each.soon(Kind.TRAIL));
         }
         YamlConfiguration all = bundled();

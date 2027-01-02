@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 4.0.0 (2027-01-02)
+
+### Added
+- 27 hats of our own, in the Nano Games resource pack: a propeller that spins, a top hat with somebody in it, sunnies, a rainbow sheep, a goldfish bowl, a UFO, a storm cloud, a crown and more. Many of them move. They sit on the head itself, so they turn and nod with it.
+- 8 pets with moving legs, heads, tails and wings: three Gaspys and the Mushroom Calf (made by a friend), a duckling, a capybara, a baby dragon and the Nano Bot. They follow you, look at you, and hop when they are happy.
+- The wardrobe works by walking in. A doll stands in it and shows another hat every few seconds; walk up to it and you see yourself there. SHIFT takes you out. Players see well in it, however dark the room is. `wardrobe:` in `cosmetics.yml` (`walk-in`, `doll`, `doll-text`, `bright`). Set the place once with `/wardrobe setstand`.
+- Hats and pets look like themselves in the `/cosmetics` menus.
+
+### Changed
+- Hats and pets are on (they were "Coming soon.."). The old pets, which were Minecraft's own mobs, are gone; one you changed yourself stays.
+- You see your own hat in F5 (`see-own-hat`). Players without the resource pack don't see these hats and pets, as they would be purple and black blocks (`only-with-pack`).
+
 ## 3.113.0 (2027-01-02)
 
 ### Added

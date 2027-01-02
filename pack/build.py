@@ -98,6 +98,12 @@ for sound in sorted(os.listdir(HERE + "/sounds/stalker")):
 for bar in sorted(os.listdir(HERE + "/signal_bars")):
     files[f"assets/minecraft/textures/gui/sprites/icon/{bar}"] = open(f"{HERE}/signal_bars/{bar}", "rb").read()
 
+# The hats and pets (pack/cosmetics).
+import sys
+sys.path.insert(0, HERE + "/cosmetics")
+import make
+files.update(make.make()[0])
+
 def write(name, files):
     with zipfile.ZipFile(f"{HERE}/{name}", "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(files):

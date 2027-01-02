@@ -705,6 +705,12 @@ hats:
       - {block: gold_block, offset: [0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
       - {block: gold_block, offset: [-0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
       - {block: redstone_block, offset: [0, 0.04, 0.27], scale: [0.08, 0.06, 0.02]}
+  propeller:
+    name: "Propeller Hat"
+    icon: RED_WOOL
+    price: 0
+    description: ["From the resource pack."]
+    model: propeller
 
 # Pets: a little mob that follows you in the hub, lobbies and waiting areas. It can't be hurt, pushed,
 # ridden or sheared, and it goes away during a match and when you log off. "none" is no pet.
@@ -814,6 +820,12 @@ pets:
     description: ["A little kid."]
     mob: GOAT
     baby: true
+  capybara:
+    name: "Capybara"
+    icon: BROWN_DYE
+    price: 0
+    description: ["From the resource pack."]
+    model: capybara
 
 # Where hats and pets show. Never inside a match by default (a hat or pet would give away a Hider or the
 # Murderer). A pet walks to stay within pet-follow-distance blocks and is brought over past pet-teleport-distance.
@@ -825,6 +837,7 @@ wear-options:
   pet-follow-distance: 3
   pet-teleport-distance: 12
   see-own-hat: false
+  only-with-pack: false  # (the bots have no resource pack)
 
 # The wardrobe (/wardrobe): try on and buy cosmetics in front of a copy of yourself that turns slowly.
 # Set where players stand with /wardrobe setstand (stand there facing the way the copy should be).

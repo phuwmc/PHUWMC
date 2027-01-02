@@ -1721,6 +1721,31 @@ async function wardrobe(s, bots) {
   s.take = plain(await rcon("wardrobe take Wda hat crown"));
   await sleep(1500);
   s.hatTaken = await count("@e[type=minecraft:block_display,tag=phuwmc_hat]");
+  // A hat and a pet of the resource pack: the other player is told of the hat, and the pet is there in its parts.
+  const slot = async (page, n, button) => { const w = nextWindow(wa, 5000); wa.chat("/cosmetics " + page); await w; try { await wa.clickWindow(n, button, 0); } catch (e) { s.slotError = String(e); } await sleep(300); try { wa.closeWindow(wa.currentWindow); } catch (e) { /* closed */ } };
+  await slot("hats", 30, 0);
+  await slot("pets", 30, 1);
+  await sleep(3000);
+  const seen = wb.players.Wda && wb.players.Wda.entity;
+  s.modelHat = seen ? (seen.equipment || []).map((i) => i && i.name) : null;
+  s.modelReal = plain(await rcon("data get entity Wda equipment.head"));
+  s.petParts = await count("@e[type=minecraft:item_display,tag=phuwmc_hat]");
+  s.petMob = await count("@e[type=minecraft:pig,tag=phuwmc_pet]");
+  // Walking up to the doll is going in.
+  await rcon("execute in minecraft:overworld run tp Wda 80.5 120 88.5 180 0");
+  await sleep(1500);
+  s.doll = await count("@e[type=minecraft:armor_stand,tag=phuwmc_wardrobe_doll]");
+  await rcon("execute in minecraft:overworld run tp Wda 80.5 120 84.8 180 0");
+  await sleep(2000);
+  s.walkedIn = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.bright = plain(await rcon("data get entity Wda active_effects")).includes("night_vision");
+  wa.chat("/wardrobe");
+  await sleep(2500);
+  s.walkedOut = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.brightAfter = plain(await rcon("data get entity Wda active_effects")).includes("night_vision");
+  await rcon("wardrobe removestand");
+  await sleep(1500);
+  s.dollGone = await count("@e[type=minecraft:armor_stand,tag=phuwmc_wardrobe_doll]");
   await rcon("deop Wda");
 }
 

@@ -30,7 +30,19 @@ final class Pets {
 
     static final String TAG = "phuwmc_pet";
 
-    record Pet(String key, Mob mob) {
+    /** body: what is seen of a pet from the resource pack; null for a mob that is seen itself. */
+    record Pet(String key, Mob mob, PetBody body) {
+
+        void remove() {
+            if (body != null) {
+                body.remove();
+            }
+            mob.remove();
+        }
+
+        boolean valid() {
+            return mob.isValid() && (body == null || body.valid());
+        }
     }
 
     private final PHUWMCCore plugin;
@@ -65,7 +77,7 @@ final class Pets {
         });
         for (UUID id : new ArrayList<>(pets.keySet())) {
             if (!want.containsKey(id)) {
-                pets.remove(id).mob().remove();
+                pets.remove(id).remove();
             }
         }
         for (Map.Entry<UUID, String> e : want.entrySet()) {
@@ -74,13 +86,14 @@ final class Pets {
             Pet pet = pets.get(e.getKey());
             if (spec == null) {
                 if (pet != null) {
-                    pets.remove(e.getKey()).mob().remove();
+                    pets.remove(e.getKey()).remove();
                 }
                 continue;
             }
-            if (pet == null || !pet.key().equals(e.getValue()) || !pet.mob().isValid()) {
+            if (pet == null || !pet.key().equals(e.getValue()) || !pet.valid()
+                    || pet.body() != null && pet.mob().getWorld() != owner.getWorld()) {
                 if (pet != null) {
-                    pet.mob().remove();
+                    pet.remove();
                 }
                 Mob mob = spawn(beside(owner, 1.5), spec, owner, null);
                 if (mob == null) {
@@ -90,16 +103,40 @@ final class Pets {
                 for (Player h : hideFrom) {
                     h.hideEntity(plugin, mob);
                 }
-                pet = new Pet(e.getValue(), mob);
+                pet = new Pet(e.getValue(), mob, body(spec, mob));
                 pets.put(e.getKey(), pet);
             }
-            follow(pet.mob(), owner, follow, teleport);
+            follow(pet, owner, follow, teleport);
         }
     }
 
     void clear() {
-        pets.values().forEach(p -> p.mob().remove());
+        pets.values().forEach(Pet::remove);
         pets.clear();
+    }
+
+    /** What is seen of a pet from the resource pack, or null when its mob is the pet. */
+    PetBody body(PetSpec spec, Mob mob) {
+        return spec.model() == null ? null : new PetBody(plugin, spec.model(), PetRig.all().get(spec.model()), mob);
+    }
+
+    /** Every {@link PetBody#EVERY} ticks: the parts of the pets from the resource pack move. */
+    void move() {
+        pets.forEach((id, pet) -> {
+            if (pet.body() != null && pet.mob().isValid()) {
+                Player owner = plugin.getServer().getPlayer(id);
+                pet.body().move(owner == null ? null : owner.getLocation());
+            }
+        });
+    }
+
+    /** Who sees the pets from the resource pack. */
+    void show(java.util.function.Predicate<Player> sees) {
+        pets.values().forEach(pet -> {
+            if (pet.body() != null) {
+                pet.body().show(sees);
+            }
+        });
     }
 
     /** Removes pets and hats left over from before a /reload (they are never saved, so a restart leaves none). */
@@ -171,6 +208,7 @@ final class Pets {
                 return null;
             }
             Bukkit.getMobGoals().removeAllGoals(mob);
+            mob.setInvisible(spec.model() != null);
             if (onlyFor != null) {
                 mob.setAI(false);
                 onlyFor.showEntity(plugin, mob);
@@ -182,11 +220,16 @@ final class Pets {
         }
     }
 
-    private static void follow(Mob mob, Player owner, double follow, double teleport) {
+    private static void follow(Pet pet, Player owner, double follow, double teleport) {
+        Mob mob = pet.mob();
         Location at = mob.getLocation(), to = owner.getLocation();
         if (at.getWorld() != to.getWorld() || at.distanceSquared(to) > teleport * teleport) {
             mob.getPathfinder().stopPathfinding();
-            mob.teleport(beside(owner, 1.5));
+            if (pet.body() != null) {
+                pet.body().teleport(beside(owner, 1.5));
+            } else {
+                mob.teleport(beside(owner, 1.5));
+            }
             return;
         }
         double d2 = at.distanceSquared(to);

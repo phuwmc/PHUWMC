@@ -1,0 +1,942 @@
+{
+ "gaspy_pink": {
+  "scale": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "wisp",
+    "parent": "body",
+    "pivot": [
+     0,
+     15,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_a",
+    "parent": "body",
+    "pivot": [
+     -6,
+     10,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_b",
+    "parent": "body",
+    "pivot": [
+     6,
+     10,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -3,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     3,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "gaspy_blue": {
+  "scale": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "wisp",
+    "parent": "body",
+    "pivot": [
+     0,
+     15,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_a",
+    "parent": "body",
+    "pivot": [
+     -6,
+     10,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_b",
+    "parent": "body",
+    "pivot": [
+     6,
+     10,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -3,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     3,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "gaspy_white": {
+  "scale": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "wisp",
+    "parent": "body",
+    "pivot": [
+     0,
+     15,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_a",
+    "parent": "body",
+    "pivot": [
+     -6,
+     10,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_b",
+    "parent": "body",
+    "pivot": [
+     6,
+     10,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -3,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     3,
+     3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "mushroom_calf": {
+  "scale": 0.5,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0.0,
+     12.0,
+     0.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "head",
+    "parent": "body",
+    "pivot": [
+     0.0,
+     17.0,
+     -6.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "ear_left",
+    "parent": "head",
+    "pivot": [
+     6.4,
+     23.0,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "mushrooms_left",
+    "parent": "ear_left",
+    "pivot": [
+     6.6,
+     24.4,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     9.1673
+    ],
+    "drawn": true
+   },
+   {
+    "name": "spores_a_left",
+    "parent": "ear_left",
+    "pivot": [
+     6.6,
+     20.0,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -1.1459
+    ],
+    "drawn": true
+   },
+   {
+    "name": "spores_b_left",
+    "parent": "ear_left",
+    "pivot": [
+     6.6,
+     16.0,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -5.7296
+    ],
+    "drawn": true
+   },
+   {
+    "name": "ear_right",
+    "parent": "head",
+    "pivot": [
+     -6.4,
+     23.0,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "mushrooms_right",
+    "parent": "ear_right",
+    "pivot": [
+     -6.6,
+     24.4,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     -9.1673
+    ],
+    "drawn": true
+   },
+   {
+    "name": "spores_a_right",
+    "parent": "ear_right",
+    "pivot": [
+     -6.6,
+     20.0,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     1.1459
+    ],
+    "drawn": true
+   },
+   {
+    "name": "spores_b_right",
+    "parent": "ear_right",
+    "pivot": [
+     -6.6,
+     16.0,
+     -10.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     5.7296
+    ],
+    "drawn": true
+   },
+   {
+    "name": "tail",
+    "parent": "body",
+    "pivot": [
+     0.0,
+     14.0,
+     10.0
+    ],
+    "rotation": [
+     11.4592,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": "body",
+    "pivot": [
+     3.4,
+     8.0,
+     -3.2
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b2",
+    "parent": "body",
+    "pivot": [
+     3.4,
+     8.0,
+     7.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": "body",
+    "pivot": [
+     -3.4,
+     8.0,
+     -3.2
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a2",
+    "parent": "body",
+    "pivot": [
+     -3.4,
+     8.0,
+     7.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "duckling": {
+  "scale": 0.55,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     3,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "head",
+    "parent": "body",
+    "pivot": [
+     0,
+     8.4,
+     -2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -1.4,
+     3,
+     0.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     1.4,
+     3,
+     0.5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "flap_a",
+    "parent": "body",
+    "pivot": [
+     -3,
+     7.4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "flap_b",
+    "parent": "body",
+    "pivot": [
+     3,
+     7.4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "capybara": {
+  "scale": 0.62,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     5,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "head",
+    "parent": "body",
+    "pivot": [
+     0,
+     10,
+     -5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -2.7,
+     4.6,
+     -4.1
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     2.7,
+     4.6,
+     -4.1
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b2",
+    "parent": null,
+    "pivot": [
+     -2.7,
+     4.6,
+     5.7
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a2",
+    "parent": null,
+    "pivot": [
+     2.7,
+     4.6,
+     5.7
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "dragon": {
+  "scale": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "head",
+    "parent": "body",
+    "pivot": [
+     0,
+     11,
+     -4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "tail",
+    "parent": "body",
+    "pivot": [
+     0,
+     6,
+     5
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "wing_a",
+    "parent": "body",
+    "pivot": [
+     -3,
+     10.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "wing_b",
+    "parent": "body",
+    "pivot": [
+     3,
+     10.6,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -2.4,
+     4,
+     -2.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     2.4,
+     4,
+     -2.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b2",
+    "parent": null,
+    "pivot": [
+     -2.4,
+     4,
+     3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a2",
+    "parent": null,
+    "pivot": [
+     2.4,
+     4,
+     3.2
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   }
+  ]
+ },
+ "robot": {
+  "scale": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "parent": null,
+    "pivot": [
+     0,
+     4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "head",
+    "parent": "body",
+    "pivot": [
+     0,
+     11,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_a",
+    "parent": "body",
+    "pivot": [
+     -4.4,
+     10,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "arm_b",
+    "parent": "body",
+    "pivot": [
+     4.4,
+     10,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_a",
+    "parent": null,
+    "pivot": [
+     -1.8,
+     4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   },
+   {
+    "name": "leg_b",
+    "parent": null,
+    "pivot": [
+     1.8,
+     4,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "drawn": true
+   }
+  ]
+ }
+}

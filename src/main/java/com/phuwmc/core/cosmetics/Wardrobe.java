@@ -65,7 +65,8 @@ final class Wardrobe implements Listener {
     static final String TAG = "phuwmc_wardrobe";
 
     /** Wardrobe options from cosmetics.yml. */
-    record Options(boolean enabled, double distance, float spin, double petSide, String actionBar, Set<String> allowedCommands) {
+    record Options(boolean enabled, double distance, float spin, double petSide, String actionBar, Set<String> allowedCommands,
+                   double walkIn, boolean doll, String dollText, boolean bright) {
     }
 
     private static final class Inside {
@@ -75,6 +76,7 @@ final class Wardrobe implements Listener {
         Hats.Worn hat;
         String petKey;
         Mob pet;
+        PetBody petBody;
         int ticks;
     }
 
@@ -86,7 +88,7 @@ final class Wardrobe implements Listener {
     private final File standFile;
     private final NamespacedKey button;
     private final Map<UUID, Inside> inside = new HashMap<>();
-    private Options options = new Options(true, 3.0, 2f, 1.3, "", Set.of("wardrobe"));
+    private Options options = new Options(true, 3.0, 2f, 1.3, "", Set.of("wardrobe"), 0, false, "", true);
     private Pos stand;
     /** Set while the wardrobe moves a player itself, so that teleport isn't taken for someone else's. */
     private boolean moving;
@@ -104,6 +106,7 @@ final class Wardrobe implements Listener {
 
     void options(Options o) {
         this.options = o;
+        removeDoll(); // put there again, as the new settings say
     }
 
     Options options() {
@@ -128,6 +131,136 @@ final class Wardrobe implements Listener {
 
     Pos stand() {
         return stand;
+    }
+
+    // ---- The doll, and walking in ----------------------------------------------------------
+
+    /** Stands where the copy will be while you are outside, and shows another hat every few seconds. */
+    private org.bukkit.entity.ArmorStand doll;
+    private org.bukkit.entity.TextDisplay words;
+    private int dollTicks;
+    /** Who is at the doll already: they have been in, or couldn't go in, and have to step away first. */
+    private final Set<UUID> near = new java.util.HashSet<>();
+    private static final int NEXT_HAT = 80;
+    private static final double AWAY = 1.0, DOLL_SEEN = 64;
+
+    /** Where the copy stands, turned to who looks at it; null without a stand. */
+    private Location copyPlace() {
+        Location at = stand == null ? null : stand.location();
+        if (at == null) {
+            return null;
+        }
+        Location copy = at.clone().add(at.getDirection().setY(0).normalize().multiply(options.distance()));
+        copy.setYaw(at.getYaw() + 180f);
+        copy.setPitch(0f);
+        return copy;
+    }
+
+    /** The wardrobe's own entities that wear hats: the copies and the doll. */
+    Set<UUID> copies() {
+        Set<UUID> out = new java.util.HashSet<>();
+        for (Inside in : inside.values()) {
+            if (in.copy != null) {
+                out.add(in.copy.getUniqueId());
+            }
+        }
+        if (doll != null) {
+            out.add(doll.getUniqueId());
+        }
+        return out;
+    }
+
+    private void removeDoll() {
+        if (doll != null) {
+            doll.remove();
+            doll = null;
+        }
+        if (words != null) {
+            words.remove();
+            words = null;
+        }
+    }
+
+    /** Every tick: the doll stands there and changes hats, and who walks up to it goes in. */
+    private void outside(Map<String, String> hatModels) {
+        dollTicks++;
+        Location place = options.enabled() && dollTicks % 2 == 0 ? copyPlace() : null;
+        if (place == null) {
+            if (!options.enabled() || stand == null) {
+                removeDoll();
+            }
+            return;
+        }
+        boolean there = place.getWorld().isChunkLoaded(place.getBlockX() >> 4, place.getBlockZ() >> 4);
+        if (dollTicks % 20 == 0 && options.doll() && there) {
+            boolean seen = place.getWorld().getPlayers().stream().anyMatch(p -> p.getLocation().distanceSquared(place) < DOLL_SEEN * DOLL_SEEN);
+            if (!seen) {
+                removeDoll();
+            } else if (doll == null || !doll.isValid() || doll.getLocation().distanceSquared(place) > 0.01) {
+                removeDoll();
+                putDoll(place);
+            }
+        }
+        if (doll != null && dollTicks % NEXT_HAT == 0 && !hatModels.isEmpty()) {
+            List<String> models = List.copyOf(hatModels.values());
+            module.modelHats().wear(doll, models.get(dollTicks / NEXT_HAT % models.size()), "Hat", false);
+        }
+        if (options.walkIn() <= 0) {
+            return;
+        }
+        for (Player p : place.getWorld().getPlayers()) {
+            UUID id = p.getUniqueId();
+            Location l = p.getLocation();
+            double dx = l.getX() - place.getX(), dz = l.getZ() - place.getZ(), far = Math.sqrt(dx * dx + dz * dz);
+            boolean height = Math.abs(l.getY() - place.getY()) < 2;
+            if (inside.containsKey(id)) {
+                near.add(id);
+            } else if (far > options.walkIn() + AWAY || !height) {
+                near.remove(id);
+            } else if (far <= options.walkIn() && p.getGameMode() != org.bukkit.GameMode.SPECTATOR && !plugin.isVanished(p) && near.add(id)) {
+                module.openWardrobe(p);
+            }
+        }
+    }
+
+    private void putDoll(Location place) {
+        doll = place.getWorld().spawn(place, org.bukkit.entity.ArmorStand.class, a -> {
+            a.addScoreboardTag(TAG);
+            a.addScoreboardTag(TAG + "_doll");
+            a.setPersistent(false);
+            a.setInvulnerable(true);
+            a.setGravity(false);
+            a.setSilent(true);
+            a.setArms(true);
+            a.setBasePlate(false);
+            a.setCollidable(false);
+        });
+        if (!options.dollText().isBlank()) {
+            words = place.getWorld().spawn(place.clone().add(0, 2.75, 0), org.bukkit.entity.TextDisplay.class, t -> {
+                t.addScoreboardTag(TAG);
+                t.setPersistent(false);
+                t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                t.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                t.setBackgroundColor(org.bukkit.Color.fromARGB(0));
+                t.text(Text.parse(options.dollText()));
+            });
+        }
+        for (Player in : players()) {
+            hideDoll(in, true);
+        }
+        dollTicks = NEXT_HAT - 20; // its first hat in a second
+    }
+
+    private void hideDoll(Player p, boolean hide) {
+        for (org.bukkit.entity.Entity e : new org.bukkit.entity.Entity[]{doll, words}) {
+            if (e != null) {
+                if (hide) {
+                    p.hideEntity(plugin, e);
+                } else {
+                    p.showEntity(plugin, e);
+                }
+            }
+        }
     }
 
     // ---- The stand --------------------------------------------------------------------------
@@ -155,6 +288,9 @@ final class Wardrobe implements Listener {
             stand = Pos.of(l);
             stand.write(y.createSection("stand"));
         }
+        removeDoll();
+        // Who sets it stands right there: they walk in once they have stepped away.
+        plugin.getServer().getOnlinePlayers().forEach(p -> near.add(p.getUniqueId()));
         standFile.getParentFile().mkdirs();
         com.phuwmc.core.core.AsyncWriter.atomicWrite(standFile.toPath(), y.saveToString());
     }
@@ -196,11 +332,13 @@ final class Wardrobe implements Listener {
             }
         }
         module.hideWornFrom(p);
-        Vector forward = at.getDirection().setY(0).normalize();
-        in.copyAt = at.clone().add(forward.multiply(options.distance()));
-        in.yaw = at.getYaw() + 180f;
-        in.copyAt.setYaw(in.yaw);
-        in.copyAt.setPitch(0f);
+        hideDoll(p, true);
+        near.add(p.getUniqueId());
+        if (options.bright()) {
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION, org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false, false));
+        }
+        in.copyAt = copyPlace();
+        in.yaw = in.copyAt.getYaw();
         PlayerProfile profile = p.getPlayerProfile();
         try {
             in.copy = at.getWorld().spawn(in.copyAt, Mannequin.class, m -> {
@@ -220,6 +358,8 @@ final class Wardrobe implements Listener {
             plugin.getLogger().warning("[Cosmetics] The wardrobe copy of " + p.getName() + " could not be placed: " + e);
         }
         giveButtons(p);
+        com.phuwmc.core.core.Moments.play(p, "lobby.wardrobe-in");
+        p.spawnParticle(org.bukkit.Particle.POOF, in.copyAt.clone().add(0, 1, 0), 14, 0.3, 0.6, 0.3, 0.02);
         return Entered.OK;
     }
 
@@ -234,7 +374,12 @@ final class Wardrobe implements Listener {
             return;
         }
         clear(in);
+        p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION); // (one they had themselves comes back with the rest)
         Pos where = sessions.end(p);
+        hideDoll(p, false);
+        if (back) {
+            com.phuwmc.core.core.Moments.play(p, "lobby.wardrobe-out");
+        }
         if (back && where != null && where.location() != null) {
             moving = true;
             try {
@@ -266,8 +411,17 @@ final class Wardrobe implements Listener {
         if (in.hat != null) {
             in.hat.remove();
         }
+        takePet(in);
+    }
+
+    private static void takePet(Inside in) {
+        if (in.petBody != null) {
+            in.petBody.remove();
+            in.petBody = null;
+        }
         if (in.pet != null) {
             in.pet.remove();
+            in.pet = null;
         }
     }
 
@@ -278,11 +432,13 @@ final class Wardrobe implements Listener {
         }
         inside.values().forEach(this::clear);
         inside.clear();
+        removeDoll();
     }
 
     // ---- Every tick: turn the copy, dress it ------------------------------------------------
 
-    void tick(Map<String, List<CosmeticsSettings.HatPart>> hatParts, Map<String, PetSpec> petSpecs) {
+    void tick(Map<String, List<CosmeticsSettings.HatPart>> hatParts, Map<String, PetSpec> petSpecs, Map<String, String> hatModels) {
+        outside(hatModels);
         for (Map.Entry<UUID, Inside> e : new ArrayList<>(inside.entrySet())) {
             Player p = plugin.getServer().getPlayer(e.getKey());
             Inside in = e.getValue();
@@ -302,13 +458,11 @@ final class Wardrobe implements Listener {
                     in.hat = new Hats.Worn(String.valueOf(hat), parts == null ? new ArrayList<>() : hats.build(in.copy, parts, p));
                 }
                 hats.follow(in.hat, in.copy, in.yaw);
+                module.modelHats().wear(in.copy, hat == null ? null : hatModels.get(hat), "Hat", false);
             }
             String pet = module.shownKey(p.getUniqueId(), Kind.PET);
             if (!String.valueOf(pet).equals(in.petKey) || in.pet != null && !in.pet.isValid()) {
-                if (in.pet != null) {
-                    in.pet.remove();
-                    in.pet = null;
-                }
+                takePet(in);
                 in.petKey = String.valueOf(pet);
                 PetSpec spec = pet == null ? null : petSpecs.get(pet);
                 if (spec != null && in.copyAt != null) {
@@ -322,8 +476,15 @@ final class Wardrobe implements Listener {
                     in.pet = pets.spawn(petAt, spec, null, p);
                     if (in.pet != null) {
                         in.pet.addScoreboardTag(TAG); // the copy's pet, not one following a player
+                        in.petBody = pets.body(spec, in.pet);
+                        if (in.petBody != null) {
+                            in.petBody.show(o -> o == p && module.seesModels(p));
+                        }
                     }
                 }
+            }
+            if (in.petBody != null && in.ticks % PetBody.EVERY == 0) {
+                in.petBody.move(p.getLocation());
             }
             if (in.ticks % 20 == 1 && !options.actionBar().isBlank()) {
                 p.sendActionBar(Text.parse(options.actionBar()));

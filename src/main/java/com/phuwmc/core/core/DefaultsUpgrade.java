@@ -269,6 +269,24 @@ public final class DefaultsUpgrade {
             done.add("level-gap");
             changed = true;
         }
+        // 4.0.0, asked for by the owner: hats and pets from the resource pack in place of the mobs, and both switched on.
+        if (!done.contains("custom-hats")) {
+            File cosmetics = new File(plugin.getDataFolder(), "cosmetics.yml");
+            try {
+                if (cosmetics.exists()) {
+                    YamlConfiguration user = new YamlConfiguration();
+                    user.load(cosmetics);
+                    if (customHats(user)) {
+                        com.phuwmc.core.core.AsyncWriter.atomicWrite(cosmetics.toPath(), user.saveToString());
+                        plugin.getLogger().info("cosmetics.yml: hats and pets are on, with the new ones from the resource pack in place of the mobs.");
+                    }
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not update the hats and pets in cosmetics.yml: " + e.getMessage());
+            }
+            done.add("custom-hats");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
@@ -279,6 +297,32 @@ public final class DefaultsUpgrade {
                 plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
             }
         }
+    }
+
+    /** The mobs that were the pets up to 3.x go (one with another mob or price stays), and hats and pets are not "coming soon" any more. */
+    public static boolean customHats(YamlConfiguration cosmetics) {
+        boolean any = false;
+        java.util.Map<String, Integer> old = java.util.Map.ofEntries(java.util.Map.entry("sheep", 300), java.util.Map.entry("chicken", 300), java.util.Map.entry("rabbit", 300),
+                java.util.Map.entry("cat", 500), java.util.Map.entry("fox", 500), java.util.Map.entry("wolf", 500), java.util.Map.entry("turtle", 800), java.util.Map.entry("frog", 800),
+                java.util.Map.entry("panda", 800), java.util.Map.entry("axolotl", 1000), java.util.Map.entry("bee", 1000), java.util.Map.entry("parrot", 1000),
+                java.util.Map.entry("allay", 1500), java.util.Map.entry("camel", 1500), java.util.Map.entry("goat", 1500));
+        for (var e : old.entrySet()) {
+            String at = "pets." + e.getKey();
+            if (e.getKey().equalsIgnoreCase(cosmetics.getString(at + ".mob")) && cosmetics.getInt(at + ".price") == e.getValue()) {
+                cosmetics.set(at, null);
+                any = true;
+            }
+        }
+        List<String> soon = new ArrayList<>(cosmetics.getStringList("coming-soon"));
+        if (soon.removeAll(List.of("hats", "pets"))) {
+            cosmetics.set("coming-soon", soon);
+            any = true;
+        }
+        if (cosmetics.isBoolean("wear-options.see-own-hat") && !cosmetics.getBoolean("wear-options.see-own-hat")) {
+            cosmetics.set("wear-options.see-own-hat", true);
+            any = true;
+        }
+        return any;
     }
 
     /** Adds the head that opens the profile, in the first free slot from the second on; false when there is one, or no room. */

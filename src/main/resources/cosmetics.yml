@@ -16,7 +16,7 @@ menu-title: "Cosmetics"
 # can't be opened, bought or won, and nothing of that kind is worn or shown in game (what players
 # already own is kept for when it comes back). The wardrobe is closed while hats and pets are both listed.
 # Names: win-effects, kill-effects, cages, trails, arrow-trails, chat-colors, hats, pets.  [] = everything on.
-coming-soon: [hats, pets]
+coming-soon: []
 
 # The tags in front of a name. Players choose in /tags which of theirs show, next to their rank: tags staff
 # gave them (ranks.yml), for mastering a game (mastery.yml), for having been there (below), and those made in
@@ -671,144 +671,264 @@ chat-colors:
     icon: LAPIS_LAZULI
     price: 950
 
-# Hats: built from normal Minecraft blocks and items, so no resource pack is needed. Bought with coins
-# on the Hats page of /cosmetics (or in the wardrobe, /wardrobe); "none" is no hat.
-#   name, icon, price, description: like the other cosmetics
+# Hats: from the Nano Games resource pack. Bought with coins on the Hats page of /cosmetics (or in the wardrobe, /wardrobe);
+# "none" is no hat.
+#   name, icon, price, description: like the other cosmetics (icon: what players without the pack see in the menu)
+#   model: the hat's name in the resource pack
+# A hat can also be built from Minecraft blocks and items, without the pack:
 #   parts: the pieces, each a block (or an item: item: poppy) with
 #     offset:   [x, y, z] in blocks from the top of the head: x to the side, y up, z forward
 #     scale:    [x, y, z] its size (1 = a whole block); a block's bottom sits at the offset's height
 #     rotation: [x, y, z] in degrees (optional)
-# Hats show in the hub, lobbies and waiting areas, and follow where the wearer looks (wear-options).
+# Hats show in the hub, lobbies and waiting areas (wear-options).
 hats:
   none:
     name: "No hat"
     icon: BARRIER
     price: 0
     description: ["Nothing on your head."]
-  # No hat designs for now: custom models will be added here later.
+  propeller:
+    name: "Propeller Hat"
+    icon: RED_WOOL
+    price: 800
+    description: ["The blades really spin."]
+    model: propeller
+  top_hat:
+    name: "Magic Top Hat"
+    icon: BLACK_WOOL
+    price: 2000
+    description: ["Somebody lives in there.", "Keep watching..."]
+    model: top_hat
+  nano_cap:
+    name: "Nano Cap"
+    icon: ORANGE_WOOL
+    price: 300
+    description: ["The server's own cap."]
+    model: nano_cap
+  sunnies:
+    name: "Sunnies"
+    icon: BLACK_STAINED_GLASS_PANE
+    price: 500
+    description: ["Too cool for the lobby."]
+    model: sunnies
+  golden_sunnies:
+    name: "Golden Sunnies"
+    icon: YELLOW_STAINED_GLASS_PANE
+    price: 1200
+    description: ["Too rich for the lobby."]
+    model: golden_sunnies
+  heart_glasses:
+    name: "Heart Glasses"
+    icon: PINK_STAINED_GLASS_PANE
+    price: 500
+    description: ["Love at first sight."]
+    model: heart_glasses
+  rainbow_sheep:
+    name: "Rainbow Sheep"
+    icon: WHITE_WOOL
+    price: 2500
+    description: ["It sleeps on your head, and", "goes through every colour."]
+    model: rainbow_sheep
+  crown:
+    name: "Royal Crown"
+    icon: GOLD_INGOT
+    price: 2500
+    description: ["The jewels sparkle."]
+    model: crown
+  wizard:
+    name: "Wizard Hat"
+    icon: PURPLE_WOOL
+    price: 1200
+    description: ["The stars twinkle."]
+    model: wizard
+  chef:
+    name: "Chef Hat"
+    icon: WHITE_CONCRETE
+    price: 300
+    description: ["Cooking up wins."]
+    model: chef
+  pirate:
+    name: "Pirate Hat"
+    icon: BLACK_BANNER
+    price: 800
+    description: ["Arr."]
+    model: pirate
+  headphones:
+    name: "Gamer Headphones"
+    icon: NOTE_BLOCK
+    price: 1200
+    description: ["The lights go round."]
+    model: headphones
+  cat_ears:
+    name: "Cat Ears"
+    icon: STRING
+    price: 500
+    description: ["Nya."]
+    model: cat_ears
+  rubber_duck:
+    name: "Rubber Duck"
+    icon: WATER_BUCKET
+    price: 800
+    description: ["Quack. It floats."]
+    model: rubber_duck
+  pancakes:
+    name: "Pancakes"
+    icon: HONEY_BOTTLE
+    price: 800
+    description: ["With butter and syrup."]
+    model: pancakes
+  ufo:
+    name: "UFO"
+    icon: ENDER_PEARL
+    price: 2500
+    description: ["They have come for you."]
+    model: ufo
+  traffic_cone:
+    name: "Traffic Cone"
+    icon: ORANGE_CONCRETE
+    price: 300
+    description: ["Found it on the way home."]
+    model: traffic_cone
+  cactus:
+    name: "Cactus Buddy"
+    icon: CACTUS
+    price: 500
+    description: ["Don't hug it."]
+    model: cactus
+  storm_cloud:
+    name: "Storm Cloud"
+    icon: GRAY_WOOL
+    price: 2000
+    description: ["It rains, and now and then", "there is lightning."]
+    model: storm_cloud
+  birthday_cake:
+    name: "Birthday Cake"
+    icon: CAKE
+    price: 1200
+    description: ["The candles are lit."]
+    model: birthday_cake
+  halo:
+    name: "Halo"
+    icon: GLOWSTONE_DUST
+    price: 1200
+    description: ["You did nothing wrong."]
+    model: halo
+  devil_horns:
+    name: "Devil Horns"
+    icon: BLAZE_POWDER
+    price: 1200
+    description: ["You did everything wrong."]
+    model: devil_horns
+  viking:
+    name: "Viking Helmet"
+    icon: IRON_HELMET
+    price: 800
+    description: ["For Valhalla."]
+    model: viking
+  toadstool:
+    name: "Toadstool"
+    icon: RED_MUSHROOM
+    price: 500
+    description: ["Mushroom on your head."]
+    model: toadstool
+  frog:
+    name: "Frog Hat"
+    icon: LILY_PAD
+    price: 800
+    description: ["It blinks."]
+    model: frog
+  fish_bowl:
+    name: "Goldfish Bowl"
+    icon: TROPICAL_FISH
+    price: 2500
+    description: ["There is a fish in it.", "Don't ask how you breathe."]
+    model: fish_bowl
+  cowboy:
+    name: "Cowboy Hat"
+    icon: LEATHER
+    price: 500
+    description: ["Yeehaw."]
+    model: cowboy
 
-# Pets: a little mob that follows you in the hub, lobbies and waiting areas. It can't be hurt, pushed,
+# Pets: a little friend that follows you in the hub, lobbies and waiting areas. It can't be hurt, pushed,
 # ridden or sheared, and it goes away during a match and when you log off. "none" is no pet.
-#   mob:  the Minecraft mob (SHEEP, FOX, CAT, BEE...)   baby: true for the baby version
+#   model: a pet of the Nano Games resource pack (gaspy_pink, gaspy_blue, gaspy_white, mushroom_calf, duckling, capybara,
+#          dragon, robot). It walks, looks at you, and hops when it is happy.
+#   or mob: a Minecraft mob (SHEEP, FOX, CAT, BEE...)   baby: true for the baby version
 pets:
   none:
     name: "No pet"
     icon: BARRIER
     price: 0
     description: ["No pet following you."]
-  sheep:
-    name: "Woolly"
-    icon: WHITE_WOOL
-    price: 300
-    description: ["A fluffy lamb."]
-    mob: SHEEP
-    baby: true
-  chicken:
-    name: "Chick"
+  gaspy_pink:
+    name: "Pink Gaspy"
+    icon: PINK_DYE
+    price: 800
+    description: ["Small, round and happy."]
+    model: gaspy_pink
+  gaspy_blue:
+    name: "Blue Gaspy"
+    icon: LIGHT_BLUE_DYE
+    price: 800
+    description: ["Small, round and happy."]
+    model: gaspy_blue
+  gaspy_white:
+    name: "White Gaspy"
+    icon: WHITE_DYE
+    price: 800
+    description: ["Small, round and happy."]
+    model: gaspy_white
+  mushroom_calf:
+    name: "Mushroom Calf"
+    icon: RED_MUSHROOM_BLOCK
+    price: 1500
+    description: ["Its ears are mushrooms."]
+    model: mushroom_calf
+  duckling:
+    name: "Duckling"
     icon: EGG
-    price: 300
-    description: ["Peep peep."]
-    mob: CHICKEN
-    baby: true
-  rabbit:
-    name: "Bunny"
-    icon: RABBIT_FOOT
-    price: 300
-    description: ["Hop hop."]
-    mob: RABBIT
-  cat:
-    name: "Cat"
-    icon: STRING
     price: 500
-    description: ["Purrs a lot."]
-    mob: CAT
-    baby: true
-  fox:
-    name: "Fox"
-    icon: SWEET_BERRIES
-    price: 500
-    description: ["A sleepy fox kit."]
-    mob: FOX
-    baby: true
-  wolf:
-    name: "Pup"
-    icon: BONE
-    price: 500
-    description: ["A loyal pup."]
-    mob: WOLF
-    baby: true
-  turtle:
-    name: "Turtle"
-    icon: TURTLE_SCUTE
-    price: 800
-    description: ["Slow and steady."]
-    mob: TURTLE
-    baby: true
-  frog:
-    name: "Frog"
-    icon: LILY_PAD
-    price: 800
-    description: ["Ribbit."]
-    mob: FROG
-  panda:
-    name: "Panda"
-    icon: BAMBOO
-    price: 800
-    description: ["A baby panda."]
-    mob: PANDA
-    baby: true
-  axolotl:
-    name: "Axolotl"
-    icon: AXOLOTL_BUCKET
-    price: 1000
-    description: ["Smiles all the time."]
-    mob: AXOLOTL
-  bee:
-    name: "Bee"
-    icon: HONEYCOMB
-    price: 1000
-    description: ["Buzzes after you."]
-    mob: BEE
-  parrot:
-    name: "Parrot"
-    icon: FEATHER
-    price: 1000
-    description: ["Flies along."]
-    mob: PARROT
-  allay:
-    name: "Allay"
-    icon: AMETHYST_SHARD
+    description: ["Waddles after you."]
+    model: duckling
+  capybara:
+    name: "Capybara"
+    icon: BROWN_DYE
     price: 1500
-    description: ["Hums a little tune."]
-    mob: ALLAY
-  camel:
-    name: "Camel"
-    icon: SAND
-    price: 1500
-    description: ["A baby camel."]
-    mob: CAMEL
-    baby: true
-  goat:
-    name: "Goat"
-    icon: GOAT_HORN
-    price: 1500
-    description: ["A little kid."]
-    mob: GOAT
-    baby: true
+    description: ["Calm. With a mandarin."]
+    model: capybara
+  dragon:
+    name: "Baby Dragon"
+    icon: DRAGON_EGG
+    price: 2500
+    description: ["Hasn't learned to fly yet."]
+    model: dragon
+  robot:
+    name: "Nano Bot"
+    icon: REDSTONE
+    price: 2500
+    description: ["Beep boop. It blinks."]
+    model: robot
 
 # Where hats and pets show. Never inside a match by default (a hat or pet would give away a Hider or the
 # Murderer). A pet walks to stay within pet-follow-distance blocks and is brought over past pet-teleport-distance.
-# see-own-hat: false hides your own hat from you (it would sit at the top of your screen); others still see it,
-# and you see it in F5 only when this is true. You always see it in the wardrobe.
+# see-own-hat: you see your own hat in F5 (never in the way: it isn't there in first person). You always see it in the wardrobe.
+# only-with-pack: hats and pets of the resource pack are only shown to players who have loaded it: to others they would be purple
+# and black blocks. Set it to false if your pack is sent by something else than PHUWMC (the Network Studio).
 wear-options:
   hats-in-games: false
   pets-in-games: false
   pet-follow-distance: 3
   pet-teleport-distance: 12
-  see-own-hat: false
+  see-own-hat: true
+  only-with-pack: true
 
 # The wardrobe (/wardrobe): try on and buy cosmetics in front of a copy of yourself that turns slowly.
 # Set where players stand with /wardrobe setstand (stand there facing the way the copy should be).
+#   walk-in:   who comes this close (in blocks) to where the copy stands goes in by themselves. 0 = only with /wardrobe
+#   doll:      an armour stand there while you are outside, that shows another hat every few seconds
+#   doll-text: what stands over it. "" = nothing
+#   bright:    players see well in there, however dark the room is
 #   distance:  how far in front of the player the copy stands
 #   spin:      degrees the copy turns each tick (0 = still)
 #   pet-side:  how far to the copy's side the pet stands
@@ -816,6 +936,10 @@ wear-options:
 #   allowed-commands: commands that still work inside (everything else is blocked)
 wardrobe:
   enabled: true
+  walk-in: 1.8
+  doll: true
+  doll-text: "<gray>Walk in to try on hats and pets"
+  bright: true
   distance: 3.0
   spin: 2.0
   pet-side: 1.3

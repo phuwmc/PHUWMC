@@ -18,7 +18,8 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                                 Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
                                 TrailOptions trailOptions, ChatRental chatRental, Map<String, Cosmetic> hats, Map<String, Cosmetic> pets,
                                 Map<String, List<HatPart>> hatParts, Map<String, PetSpec> petSpecs, WearOptions wear,
-                                Set<Kind> comingSoon, Map<String, Cosmetic> tags, Map<String, Made> made, String chatPermission) {
+                                Set<Kind> comingSoon, Map<String, Cosmetic> tags, Map<String, Made> made, String chatPermission,
+                                Map<String, String> hatModels) {
 
     /**
      * One piece of a hat: a block or item, shown above the wearer's head. offset is in blocks from the top
@@ -28,15 +29,18 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     public record HatPart(Material material, boolean block, float[] offset, float[] scale, float[] rotation) {
     }
 
-    /** A pet: the mob, and whether it is a baby. */
-    public record PetSpec(org.bukkit.entity.EntityType type, boolean baby) {
+    /**
+     * A pet: the mob, and whether it is a baby. model: one of the resource pack (models/pets.json); the mob then does the
+     * walking, unseen. Null for a mob that is seen as it is.
+     */
+    public record PetSpec(org.bukkit.entity.EntityType type, boolean baby, String model) {
     }
 
     /**
      * cosmetics.yml's wear-options: where hats and pets show. Never in a match (it would give hiders and
      * the Murderer away) unless in-games is on; pets keep this close and are brought back past teleport-distance.
      */
-    public record WearOptions(boolean hatsInGames, boolean petsInGames, double petFollow, double petTeleport, boolean seeOwnHat) {
+    public record WearOptions(boolean hatsInGames, boolean petsInGames, double petFollow, double petTeleport, boolean seeOwnHat, boolean onlyWithPack) {
     }
 
     /**
@@ -118,8 +122,8 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                 read(c, Kind.HAT, isBlock, isItem), read(c, Kind.PET, isBlock, isItem), hatParts(c, isBlock, isItem), petSpecs(c),
                 new WearOptions(c.bool("wear-options.hats-in-games"), c.bool("wear-options.pets-in-games"),
                         c.decimal("wear-options.pet-follow-distance", 1.0, 16.0), c.decimal("wear-options.pet-teleport-distance", 4.0, 64.0),
-                        c.bool("wear-options.see-own-hat")),
-                comingSoon(c), Map.of(), Map.of(), c.string("chat-color-permission").strip());
+                        c.bool("wear-options.see-own-hat"), c.bool("wear-options.only-with-pack")),
+                comingSoon(c), Map.of(), Map.of(), c.string("chat-color-permission").strip(), hatModels(c));
     }
 
     /** The same settings with the cosmetics made in the Network Studio after those of the file. */
@@ -142,7 +146,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
         }
         return new CosmeticsSettings(menuTitle, all.getOrDefault(Kind.WIN, winEffects), all.getOrDefault(Kind.KILL, killEffects), cages, all.getOrDefault(Kind.TRAIL, trails),
                 all.getOrDefault(Kind.ARROW, arrowTrails), chatColors, trailOptions, chatRental, hats, pets, hatParts, petSpecs, wear, comingSoon,
-                all.getOrDefault(Kind.TAG, Map.of()), byKey, chatPermission);
+                all.getOrDefault(Kind.TAG, Map.of()), byKey, chatPermission, hatModels);
     }
 
     /** The one made in the Network Studio, or null when it is from the file. */
@@ -180,6 +184,33 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** Whether this kind is switched off for now (cosmetics.yml coming-soon). */
     public boolean soon(Kind kind) {
         return comingSoon.contains(kind);
+    }
+
+    /** hats: <key>: model: the hats of the resource pack (pack/cosmetics/hats.py), by their name there. */
+    private static Map<String, String> hatModels(Cfg c) {
+        ConfigurationSection section = c.section(Kind.HAT.section);
+        if (section == null) {
+            section = c.bundled().getConfigurationSection(Kind.HAT.section);
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String key : section == null ? Set.<String>of() : section.getKeys(false)) {
+            String model = section.getString(key + ".model", "").trim().toLowerCase(Locale.ROOT);
+            if (model.matches("[a-z0-9_]+")) {
+                out.put(key.toLowerCase(Locale.ROOT), model);
+            } else if (!model.isEmpty()) {
+                c.warn("hats." + key + ".model: \"" + model + "\" is not the name of a hat in the resource pack. It shows nothing.");
+            }
+        }
+        return out;
+    }
+
+    /** What is drawn of this hat or pet in a menu with the resource pack ("hat/crown"), or null. */
+    public String picture(Cosmetic c) {
+        if (c.kind() == Kind.HAT && hatModels.containsKey(c.key())) {
+            return "hat/" + hatModels.get(c.key());
+        }
+        PetSpec pet = c.kind() == Kind.PET ? petSpecs.get(c.key()) : null;
+        return pet == null || pet.model() == null ? null : "pet/" + pet.model();
     }
 
     /** hats: <key>: parts: each hat's pieces. "none" has none. A hat with no valid piece is left out (with a warning). */
@@ -244,6 +275,15 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             if (key.equalsIgnoreCase("none")) {
                 continue;
             }
+            String model = section.getString(key + ".model", "").trim().toLowerCase(Locale.ROOT);
+            if (!model.isEmpty()) {
+                if (PetRig.all().containsKey(model)) {
+                    out.put(key.toLowerCase(Locale.ROOT), new PetSpec(org.bukkit.entity.EntityType.PIG, true, model));
+                } else {
+                    c.warn("pets." + key + ".model: \"" + model + "\" is not a pet of the resource pack (" + String.join(", ", PetRig.all().keySet()) + "). Left out.");
+                }
+                continue;
+            }
             String mob = section.getString(key + ".mob", "");
             org.bukkit.entity.EntityType type = null;
             try {
@@ -255,7 +295,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                 c.warn("pets." + key + ".mob: \"" + mob + "\" is not a mob that can be a pet. Left out.");
                 continue;
             }
-            out.put(key.toLowerCase(Locale.ROOT), new PetSpec(type, section.getBoolean(key + ".baby", false)));
+            out.put(key.toLowerCase(Locale.ROOT), new PetSpec(type, section.getBoolean(key + ".baby", false), null));
         }
         return out;
     }

@@ -1185,6 +1185,26 @@ session:
 
 # ---- Lobby and rewards ----
 lobby:
+  # You walk into the wardrobe
+  wardrobe-in:
+    title: "<gold><bold>Wardrobe"
+    small: "<gray>Pick something from your hotbar"
+    fade-in: 0.3
+    stay: 1.6
+    fade-out: 0.5
+    sound: item.armor.equip_leather
+    volume: 1
+    pitch: 1.1
+  # You leave the wardrobe
+  wardrobe-out:
+    title: ""
+    small: "<gold>Until next time!"
+    fade-in: 0.1
+    stay: 1.2
+    fade-out: 0.4
+    sound: item.armor.equip_leather
+    volume: 1
+    pitch: 0.8
   # Parkour: the clock starts
   parkour-start:
     sound: block.note_block.hat

@@ -77,6 +77,7 @@ public final class CosmeticsModule extends Module implements Listener {
     private long trailTick;
     /** Hats and pets on players, the wardrobe, the tick that moves them, and hats and pets being tried on (kind -> key, until). */
     private Hats hats;
+    private ModelHats modelHats;
     private Pets pets;
     private Wardrobe wardrobe;
     private Wardrobe.Options wardrobeOptions;
@@ -100,6 +101,8 @@ public final class CosmeticsModule extends Module implements Listener {
         Pets.removeLeftovers(plugin);
         hats = new Hats(plugin);
         pets = new Pets(plugin);
+        modelHats = new ModelHats(plugin, this::seesModels);
+        listen(modelHats);
         wardrobe = new Wardrobe(plugin, this, hats, pets);
         wardrobe.options(wardrobeOptions);
         listen(this);
@@ -123,6 +126,7 @@ public final class CosmeticsModule extends Module implements Listener {
             wardrobe.options(wardrobeOptions);
         }
         if (hats != null) {
+            modelHats.clear();
             hats.clear(); // rebuilt with the new shapes on the next tick
         }
         return r;
@@ -139,6 +143,7 @@ public final class CosmeticsModule extends Module implements Listener {
         }
         if (hats != null) {
             hats.clear();
+            modelHats.clear();
         }
         if (pets != null) {
             pets.clear();
@@ -394,7 +399,8 @@ public final class CosmeticsModule extends Module implements Listener {
         allowed.add("wardrobe");
         wardrobeOptions = new Wardrobe.Options(cfg.bool("wardrobe.enabled"), cfg.decimal("wardrobe.distance", 1.5, 10.0),
                 (float) cfg.decimal("wardrobe.spin", 0.0, 30.0), cfg.decimal("wardrobe.pet-side", 0.0, 5.0),
-                cfg.string("wardrobe.action-bar"), Set.copyOf(allowed));
+                cfg.string("wardrobe.action-bar"), Set.copyOf(allowed), cfg.decimal("wardrobe.walk-in", 0.0, 6.0), cfg.bool("wardrobe.doll"),
+                cfg.string("wardrobe.doll-text"), cfg.bool("wardrobe.bright"));
         plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.killEffects().size() + " kill effects, "
                 + settings.cages().size() + " cages, " + Math.max(0, settings.hats().size() - 1) + " hats, " + settings.petSpecs().size() + " pets."
                 + (settings.comingSoon().isEmpty() ? "" : " Coming soon (off for now): " + String.join(", ",
@@ -1161,6 +1167,7 @@ public final class CosmeticsModule extends Module implements Listener {
             }
             ItemStack icon = Items.item(c.icon(), (current ? "<green>" : has ? "<white>" : "<gray>") + "<bold>" + c.name(), lore, TagResolver.empty());
             icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
+            pictured(icon, c, p);
             menu.set(TRAIL_SLOTS[i], icon, (who, click) -> {
                 if (click.isRightClick() && !c.key().equals("none") && wearPage) {
                     who.closeInventory();
@@ -1257,9 +1264,27 @@ public final class CosmeticsModule extends Module implements Listener {
         return c == null || c.key().equals("none") ? null : c.key();
     }
 
+    /** Whether hats and pets from the resource pack can be shown to this player: without the pack they are purple and black blocks. */
+    boolean seesModels(Player p) {
+        return settings == null || !settings.wear().onlyWithPack() || com.phuwmc.core.core.PackSender.has(p);
+    }
+
+    ModelHats modelHats() {
+        return modelHats;
+    }
+
+    /** A hat or pet in a menu looks like itself, for who has the resource pack. */
+    private ItemStack pictured(ItemStack icon, Cosmetic c, Player viewer) {
+        String picture = settings.picture(c);
+        if (picture != null && seesModels(viewer)) {
+            icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key("nano", picture));
+        }
+        return icon;
+    }
+
     /** Whether a player shows their hat and pet now: seen, alive, not in the wardrobe, and not in a game (unless allowed). */
     private boolean wears(Player p, boolean inGames) {
-        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || plugin.isVanished(p) || p.isDead() || wardrobe.isInside(p.getUniqueId())) {
+        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || plugin.isVanished(p) || p.isInvisible() || p.hasPotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY) || p.isDead() || wardrobe.isInside(p.getUniqueId())) {
             return false;
         }
         var minigames = plugin.minigames();
@@ -1273,7 +1298,7 @@ public final class CosmeticsModule extends Module implements Listener {
         }
         wearTick++;
         try {
-            wardrobe.tick(settings.hatParts(), settings.petSpecs());
+            wardrobe.tick(settings.hatParts(), settings.petSpecs(), settings.soon(Kind.HAT) ? Map.of() : settings.hatModels());
         } catch (RuntimeException e) {
             plugin.getLogger().warning("[Cosmetics] The wardrobe had a problem: " + e);
         }
@@ -1291,9 +1316,34 @@ public final class CosmeticsModule extends Module implements Listener {
             plugin.getLogger().warning("[Cosmetics] Hats could not be shown: " + e);
             hats.clear();
         }
+        try {
+            Set<UUID> wearing = new java.util.HashSet<>(wardrobe.copies());
+            wantHats.forEach((p, key) -> {
+                String model = key == null ? null : settings.hatModels().get(key);
+                if (model != null) {
+                    wearing.add(p.getUniqueId());
+                    modelHats.wear(p, model, settings.hats().get(key) == null ? "Hat" : settings.hats().get(key).name(), o.seeOwnHat());
+                }
+            });
+            modelHats.keep(wearing);
+            modelHats.tick();
+            if (wearTick % PetBody.EVERY == 0) {
+                pets.move();
+            }
+            if (wearTick % 20 == 0) {
+                showPets();
+            }
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("[Cosmetics] Hats and pets of the resource pack could not be shown: " + e);
+            modelHats.clear();
+        }
         if (wearTick % 5 == 0) {
             try {
+                int before = pets.pets().hashCode();
                 pets.tick(wantPets, hideFrom, settings.petSpecs(), o.petFollow(), o.petTeleport());
+                if (before != pets.pets().hashCode()) {
+                    showPets();
+                }
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("[Cosmetics] Pets could not be shown: " + e);
                 pets.clear();
@@ -1301,10 +1351,15 @@ public final class CosmeticsModule extends Module implements Listener {
         }
     }
 
+    private void showPets() {
+        pets.show(p -> seesModels(p) && !wardrobe.isInside(p.getUniqueId()));
+    }
+
     /** Someone goes into the wardrobe: they don't see anyone else's hat or pet. */
     void hideWornFrom(Player viewer) {
         hats.worn().values().forEach(w -> w.parts.forEach(d -> viewer.hideEntity(plugin, d)));
         pets.pets().values().forEach(pet -> viewer.hideEntity(plugin, pet.mob()));
+        showPets();
     }
 
     /** They come out: they see the others' hats and pets again (their own hat only if see-own-hat is on). */
@@ -1316,6 +1371,7 @@ public final class CosmeticsModule extends Module implements Listener {
             }
         });
         pets.pets().values().forEach(pet -> viewer.showEntity(plugin, pet.mob()));
+        showPets();
     }
 
     /** /wardrobe: in, with the reason when it can't. */

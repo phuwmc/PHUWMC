@@ -55,11 +55,14 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     await sleep(3000);
     s.list1 = r1("list");
     c.lobbyArrive = /Ana/.test(s.list1);
-    // Hats are off for now; win effects still open (a window opens for them, none for hats).
+    // Hats are on, and win effects open too.
     let windows = 0;
     ana.on("windowOpen", () => { windows++; });
     ana.chat("/cosmetics hats");
-    c.hatsComingSoon = await waitFor(() => heard("Ana", /Coming soon/), 6000) && windows === 0;
+    c.hatsOpen = await waitFor(() => windows > 0, 6000) && !heard("Ana", /Coming soon/);
+    try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }
+    await sleep(500);
+    windows = 0;
     ana.chat("/cosmetics win");
     c.winEffectsOpen = await waitFor(() => windows > 0, 6000);
     try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }

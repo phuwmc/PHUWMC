@@ -1571,6 +1571,10 @@ check(wd.get("copyAfter") == 0 and wd.get("diamondsAfter") == 3 and wd.get("helm
       "wardrobe: the door leaves: items back, copy gone, seen again: " + str([wd.get("copyAfter"), wd.get("diamondsAfter"), wd.get("helmetAfter"), wd.get("seenAfter")]))
 check((wd.get("hatAfter") or 0) >= 3 and wd.get("hatTaken") == 0,
       "hats: outside, the player wears the crown; /wardrobe take takes it off: " + str([wd.get("hatAfter"), wd.get("hatTaken")]))
+check("paper" in (wd.get("modelHat") or []) and "paper" not in (wd.get("modelReal") or ""), "hats: one from the resource pack is on the wearer's head for others, and in nobody's inventory: " + str(wd.get("modelHat")) + " " + str(wd.get("modelReal"))[:80] + " " + str(wd.get("slotError")))
+check(wd.get("petParts") == 6 and wd.get("petMob") == 1, "pets: one from the resource pack walks as an unseen mob with its six parts on it: " + str([wd.get("petParts"), wd.get("petMob")]))
+check(wd.get("doll") == 1 and wd.get("walkedIn") == 1 and wd.get("bright") is True, "wardrobe: a doll stands there, and walking up to it goes in, with light: " + str([wd.get("doll"), wd.get("walkedIn"), wd.get("bright")]))
+check(wd.get("walkedOut") == 0 and wd.get("brightAfter") is False and wd.get("dollGone") == 0, "wardrobe: out again next to the doll and not straight back in; without a stand the doll is gone: " + str([wd.get("walkedOut"), wd.get("brightAfter"), wd.get("dollGone")]))
 tr = gs.get("trails", {})
 print("trails:", tr)
 _ti = tr.get("pageItems") or []

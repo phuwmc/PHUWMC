@@ -56,6 +56,13 @@ public final class PackSender implements Listener {
         }
     }
 
+    private static final Set<UUID> HAVE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Whether this player's game has the pack: for what would look broken without it. */
+    public static boolean has(Player p) {
+        return HAVE.contains(p.getUniqueId());
+    }
+
     private final PHUWMCCore plugin;
     private volatile Pack pack;
     private final AtomicInteger loaded = new AtomicInteger(), declined = new AtomicInteger(), failed = new AtomicInteger();
@@ -179,6 +186,7 @@ public final class PackSender implements Listener {
             return;
         }
         ready.remove(who);
+        HAVE.remove(who);
         CompletableFuture<ResourcePackStatus> answer = new CompletableFuture<>();
         Audience player = event.getConnection().getAudience();
         try {
@@ -194,6 +202,7 @@ public final class PackSender implements Listener {
                 case SUCCESSFULLY_LOADED -> {
                     loaded.incrementAndGet();
                     ready.add(who);
+                    HAVE.add(who);
                 }
                 case DECLINED -> {
                     declined.incrementAndGet();
@@ -235,12 +244,14 @@ public final class PackSender implements Listener {
             case SUCCESSFULLY_LOADED -> {
                 if (mine) {
                     loaded.incrementAndGet();
+                    HAVE.add(p.getUniqueId());
                     again.remove(p.getUniqueId());
                 }
                 redraw(p);
             }
             case DECLINED -> {
                 if (mine) {
+                    HAVE.remove(p.getUniqueId());
                     declined.incrementAndGet();
                 }
                 redraw(p);
